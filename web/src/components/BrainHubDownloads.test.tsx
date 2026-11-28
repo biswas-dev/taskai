@@ -25,8 +25,7 @@ describe('BrainHubDownloads', () => {
     vi.stubGlobal('fetch', fetchMock)
     render(<BrainHubDownloads />)
     await waitFor(() => expect(screen.getByText(/Desktop app version 0\.1\.17\./)).toBeInTheDocument())
-    expect(fetchMock.mock.calls[0][0]).toBe(`${import.meta.env.VITE_API_URL || ''}/api/brain-hub/release`)
-    expect(import.meta.env.VITE_API_URL).toBe('http://localhost:8080') // the test setup's API base is used
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/brain-hub/release')
     expect(screen.getByRole('link', { name: 'Download for macOS' })).toHaveAttribute('href', 'https://example.test/BrainHub-mac-0.1.17.zip')
     expect(screen.getByRole('link', { name: 'Download for Windows' })).toHaveAttribute('href', 'https://example.test/Brain.Hub_0.1.17_x64-setup.exe')
     expect(screen.getByRole('link', { name: 'Download for Linux' })).toHaveAttribute('href', 'https://example.test/Brain.Hub_0.1.17_amd64.AppImage')
@@ -35,7 +34,18 @@ describe('BrainHubDownloads', () => {
     expect(screen.getByRole('link', { name: '.rpm' })).toHaveAttribute('href', 'https://example.test/Brain.Hub-0.1.17-1.x86_64.rpm')
   })
 
-  it('calls GitHub once for many mounts', async () => {
+  it('uses the VITE_API_URL base when it is set', async () => {
+    vi.stubEnv('VITE_API_URL', 'http://localhost:8081')
+    vi.resetModules()
+    const Fresh = (await import('./BrainHubDownloads')).default
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve(release) })
+    vi.stubGlobal('fetch', fetchMock)
+    render(<Fresh />)
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('http://localhost:8081/api/brain-hub/release'))
+    vi.unstubAllEnvs()
+  })
+
+  it('calls the API once for many mounts', async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve(release) })
     vi.stubGlobal('fetch', fetchMock)
     render(<><BrainHubDownloads /><BrainHubDownloads /></>)
