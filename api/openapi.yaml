@@ -1713,6 +1713,38 @@ paths:
           $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/InternalError"
+  /api/brain-hub/release:
+    get:
+      summary: Latest Brain Hub Release
+      description: The newest published Brain Hub (llm-brain) desktop client release (client-v tag) and its download links. Public. The server asks GitHub at most once every 10 minutes and serves the last good answer when GitHub fails.
+      tags: [Health]
+      operationId: getBrainHubRelease
+      security: []
+      responses:
+        "200":
+          description: The release
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [tag, version, assets]
+                properties:
+                  tag: {type: string, example: client-v0.1.17}
+                  version: {type: string, example: 0.1.17}
+                  assets:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, url]
+                      properties:
+                        name: {type: string}
+                        url: {type: string, format: uri}
+        "502":
+          description: GitHub did not answer and there is no earlier release to serve
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /api/sync/objects:
     get:
       summary: List Sync Objects

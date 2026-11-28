@@ -42,17 +42,28 @@
 
     --color-text-primary:    13  14  16; /* #0D0E10 */
     --color-text-secondary:  55  65  81; /* #374151 */
-    --color-text-tertiary:  107 114 128; /* #6B7280 */
+    --color-text-tertiary:   95 102 114; /* #5F6672: 5.3:1 on bg-tertiary (#6B7280 was 4.4:1) */
     --color-text-quaternary: 156 163 175; /* #9CA3AF */
 
     --scrollbar-thumb: rgba(0, 0, 0, 0.18);
     --scrollbar-thumb-hover: rgba(0, 0, 0, 0.30);
   }
 
-  /* primary-400 text is for dark backgrounds; on light ones it is below 4.5:1, so use primary-700 */
-  html.light .text-primary-400 {
-    color: #4248bb;
-  }
+  /* 300/400 accent text is made for dark backgrounds; on light ones it is below 4.5:1 (WCAG AA), so light mode
+     uses the 700/800 shades */
+  html.light .text-primary-300,
+  html.light .text-primary-400 { color: #4248bb; }
+  html.light .text-yellow-400 { color: #a16207; }
+  html.light .text-red-300,
+  html.light .text-red-400 { color: #b91c1c; }
+  html.light .text-orange-400 { color: #c2410c; }
+  html.light .text-green-400,
+  html.light .text-success-400 { color: #166534; }
+  html.light .text-emerald-400 { color: #047857; }
+  html.light .text-blue-300,
+  html.light .text-blue-400 { color: #1d4ed8; }
+  html.light .text-purple-300 { color: #7e22ce; }
+  html.light .text-violet-400 { color: #6d28d9; }
 
   body {
     margin: 0;

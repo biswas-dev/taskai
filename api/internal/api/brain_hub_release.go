@@ -1,0 +1,129 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+	"sync"
+	"time"
+
+	"go.uber.org/zap"
+)
+
+// The landing page's Brain Hub download buttons read the newest desktop client release from this server, not
+// from GitHub in each visitor's browser: GitHub allows 60 unauthenticated calls per hour per IP, and a browser
+// call would send every visitor's IP to GitHub. One server call every 10 minutes is enough.
+
+const (
+	brainHubReleasesURL  = "https://api.github.com/repos/anchoo2kewl/llm-brain/releases?per_page=100"
+	brainHubReleaseTTL   = 10 * time.Minute
+	brainHubRetryAfter   = time.Minute // after a failed GitHub call, wait this long before the next one
+	brainHubMaxBody      = 8 << 20
+	brainHubAssetsPrefix = "https://github.com/anchoo2kewl/llm-brain/releases/download/"
+)
+
+// BrainHubAsset is one downloadable file of a desktop client release.
+type BrainHubAsset struct {
+	Name string `json:"name"`
+	URL  string `json:"url"`
+}
+
+// BrainHubRelease is the newest published client-v release.
+type BrainHubRelease struct {
+	Tag     string          `json:"tag"`
+	Version string          `json:"version"`
+	Assets  []BrainHubAsset `json:"assets"`
+}
+
+// brainHubReleaseCache keeps the last good release. The zero value is ready to use.
+type brainHubReleaseCache struct {
+	mu        sync.Mutex
+	url       string // empty means brainHubReleasesURL (tests set a fake)
+	release   *BrainHubRelease
+	fetchedAt time.Time
+	failedAt  time.Time
+}
+
+// get returns the cached release, fetching it when it is older than the TTL. When GitHub fails it returns the
+// last good release (stale), or nil if there was never one. The lock makes concurrent callers share one fetch.
+func (c *brainHubReleaseCache) get(logger *zap.Logger) *BrainHubRelease {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	now := time.Now()
+	if c.release != nil && now.Sub(c.fetchedAt) < brainHubReleaseTTL || now.Sub(c.failedAt) < brainHubRetryAfter {
+		return c.release
+	}
+	url := c.url
+	if url == "" {
+		url = brainHubReleasesURL
+	}
+	// Its own timeout, not the request's: a visitor who leaves must not fail the fetch for everyone.
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	release, err := fetchBrainHubRelease(ctx, url)
+	if err != nil {
+		c.failedAt = now
+		logger.Warn("brain hub release lookup failed", zap.Error(err), zap.Bool("serving_stale", c.release != nil))
+		return c.release
+	}
+	c.release, c.fetchedAt = release, now
+	return release
+}
+
+func fetchBrainHubRelease(ctx context.Context, url string) (*BrainHubRelease, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Accept", "application/vnd.github+json")
+	req.Header.Set("User-Agent", "taskai-brain-hub-release")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("github status %d", resp.StatusCode)
+	}
+	var releases []struct {
+		TagName    string `json:"tag_name"`
+		Draft      bool   `json:"draft"`
+		Prerelease bool   `json:"prerelease"`
+		Assets     []struct {
+			Name string `json:"name"`
+			URL  string `json:"browser_download_url"`
+		} `json:"assets"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, brainHubMaxBody)).Decode(&releases); err != nil {
+		return nil, fmt.Errorf("decode releases: %w", err)
+	}
+	for _, r := range releases {
+		if !strings.HasPrefix(r.TagName, "client-v") || r.Draft || r.Prerelease {
+			continue
+		}
+		out := &BrainHubRelease{Tag: r.TagName, Version: strings.TrimPrefix(r.TagName, "client-v"), Assets: []BrainHubAsset{}}
+		for _, a := range r.Assets {
+			// Only links into this repository's releases reach the page.
+			if strings.HasPrefix(a.URL, brainHubAssetsPrefix) {
+				out.Assets = append(out.Assets, BrainHubAsset{Name: a.Name, URL: a.URL})
+			}
+		}
+		return out, nil
+	}
+	return nil, errors.New("no published client-v release")
+}
+
+// HandleBrainHubRelease returns the newest Brain Hub desktop client release (GET /api/brain-hub/release, public).
+func (s *Server) HandleBrainHubRelease(w http.ResponseWriter, r *http.Request) {
+	release := s.brainHubRelease.get(s.logger)
+	if release == nil {
+		respondError(w, http.StatusBadGateway, "the latest Brain Hub release is not available", "upstream_unavailable")
+		return
+	}
+	w.Header().Set("Cache-Control", "public, max-age=600")
+	respondJSON(w, http.StatusOK, release)
+}

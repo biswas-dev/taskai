@@ -424,6 +424,8 @@ func main() {
 			r.Get("/team/invitations/by-token", server.HandleGetInvitationByToken)
 			// Read-only wiki pages shared by public link
 			r.Get("/public/wiki/{token}", server.HandleGetPublicWikiPage)
+			// Newest Brain Hub desktop client release, cached for 10 minutes (landing download buttons)
+			r.Get("/brain-hub/release", server.HandleBrainHubRelease)
 		})
 
 		// User notification WebSocket — auth via ?token= query param

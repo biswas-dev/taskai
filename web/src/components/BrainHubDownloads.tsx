@@ -2,14 +2,13 @@ import { useEffect, useState } from 'react'
 
 const BRAIN_HUB_REPO = 'https://github.com/anchoo2kewl/llm-brain'
 const RELEASES = `${BRAIN_HUB_REPO}/releases`
-// 100 releases, so newer hub-v releases cannot push the newest client-v release off the page.
-const RELEASES_API = 'https://api.github.com/repos/anchoo2kewl/llm-brain/releases?per_page=100'
+// TaskAI's API reads GitHub at most every 10 minutes, so visitors never call GitHub themselves.
+const RELEASE_API = '/api/brain-hub/release'
 
-interface GitHubRelease {
-  tag_name: string
-  draft: boolean
-  prerelease: boolean
-  assets: { name: string; browser_download_url: string }[]
+interface BrainHubRelease {
+  tag: string
+  version: string
+  assets: { name: string; url: string }[]
 }
 
 type Match = (name: string) => boolean
@@ -30,13 +29,13 @@ const downloads: { system: string; primary: Match; others: { label: string; matc
 
 const linkClass = 'text-primary-400 hover:text-primary-300 underline underline-offset-2'
 
-// One GitHub call per page load, shared by every mount (GitHub allows 60 unauthenticated calls per hour per IP).
-let latestRelease: Promise<GitHubRelease | undefined> | undefined
-function loadLatestRelease(): Promise<GitHubRelease | undefined> {
+// One call per page load, shared by every mount.
+let latestRelease: Promise<BrainHubRelease> | undefined
+function loadLatestRelease(): Promise<BrainHubRelease> {
   if (!latestRelease) {
-    const pending = fetch(RELEASES_API, { headers: { Accept: 'application/vnd.github+json' } })
-      .then(r => (r.ok ? r.json() : Promise.reject(new Error(`GitHub ${r.status}`))))
-      .then((data: GitHubRelease[]) => (Array.isArray(data) ? data : []).find(r => r.tag_name.startsWith('client-v') && !r.draft && !r.prerelease))
+    const pending = fetch(RELEASE_API)
+      .then(r => (r.ok ? r.json() : Promise.reject(new Error(`release lookup ${r.status}`))))
+      .then((data: BrainHubRelease) => (Array.isArray(data?.assets) ? data : Promise.reject(new Error('bad release'))))
     latestRelease = pending
     pending.catch(() => {
       if (latestRelease === pending) latestRelease = undefined // a failed call is tried again on the next mount
@@ -46,16 +45,14 @@ function loadLatestRelease(): Promise<GitHubRelease | undefined> {
 }
 
 export default function BrainHubDownloads() {
-  const [release, setRelease] = useState<GitHubRelease | undefined>()
+  const [release, setRelease] = useState<BrainHubRelease | undefined>()
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     let live = true
     loadLatestRelease()
       .then(latest => {
-        if (!live) return
-        if (latest) setRelease(latest)
-        else setFailed(true)
+        if (live) setRelease(latest)
       })
       .catch(() => {
         if (live) setFailed(true)
@@ -66,7 +63,7 @@ export default function BrainHubDownloads() {
   }, [])
 
   // Until the release loads (or if GitHub does not answer), each button opens the release page.
-  const assetUrl = (match: Match) => release?.assets.find(a => match(a.name))?.browser_download_url ?? RELEASES
+  const assetUrl = (match: Match) => release?.assets.find(a => match(a.name))?.url ?? RELEASES
 
   return (
     <div>
@@ -95,7 +92,7 @@ export default function BrainHubDownloads() {
         ))}
       </div>
       <p className="mt-4 text-xs text-dark-text-tertiary" aria-live="polite">
-        {release && `Desktop app version ${release.tag_name.replace(/^client-v/, '')}. `}
+        {release && `Desktop app version ${release.version}. `}
         {failed && (
           <span role="status">
             The latest version could not be found. The buttons open the <a className={linkClass} href={RELEASES}>release page</a>.{' '}
