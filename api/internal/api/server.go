@@ -27,6 +27,7 @@ type Server struct {
 	collabManager   *collab.Manager
 	yjsClient       *yjs.Client
 	embeddingClient *embeddings.Client
+	brainHubRelease brainHubReleaseCache
 }
 
 // NewServer creates a new API server

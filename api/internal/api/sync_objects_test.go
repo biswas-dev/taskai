@@ -379,3 +379,38 @@ func runSyncObjectTests(t *testing.T, ts *TestServer) {
 		}
 	})
 }
+
+// The sync routes keep a per-IP limit for requests without valid credentials (main.go mounts
+// AuthFailureLimit(..., JWTAuth) on the sync group), so key guessing on them is limited.
+func TestSyncObjectsLimitFailedAuthPerIP(t *testing.T) {
+	ts := NewTestServer(t)
+	defer ts.Close()
+	r := chi.NewRouter()
+	r.Use(AuthFailureLimit(3, ts.JWTAuth))
+	r.Get("/api/sync/objects", ts.HandleListSyncObjects)
+	r.Put("/api/sync/objects/*", ts.HandlePutSyncObject)
+	r.Get("/api/sync/objects/*", ts.HandleGetSyncObject)
+	call := func(method, path, auth string) int {
+		req := httptest.NewRequest(method, path, strings.NewReader("x"))
+		req.RemoteAddr = "10.9.0.1:5555"
+		if auth != "" {
+			req.Header.Set("Authorization", auth)
+		}
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, req)
+		return rec.Code
+	}
+	got := []int{
+		call("GET", "/api/sync/objects", ""),                     // no credentials
+		call("PUT", "/api/sync/objects/a", "ApiKey guess"),       // bad key
+		call("GET", "/api/sync/objects/a", "Bearer not-a-token"), // bad token
+		call("GET", "/api/sync/objects", "ApiKey another-guess"), // over the budget
+		call("PUT", "/api/sync/objects/a", ""),                   // still refused
+	}
+	want := []int{401, 401, 401, 429, 429}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("got %v, want %v", got, want)
+		}
+	}
+}
