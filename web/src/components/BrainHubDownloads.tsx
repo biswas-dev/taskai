@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 const BRAIN_HUB_REPO = 'https://github.com/anchoo2kewl/llm-brain'
 const RELEASES = `${BRAIN_HUB_REPO}/releases`
 // TaskAI's API reads GitHub at most every 10 minutes, so visitors never call GitHub themselves.
-const RELEASE_API = '/api/brain-hub/release'
+const RELEASE_API = `${import.meta.env.VITE_API_URL || ''}/api/brain-hub/release`
 
 interface BrainHubRelease {
   tag: string

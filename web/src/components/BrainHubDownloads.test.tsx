@@ -25,7 +25,8 @@ describe('BrainHubDownloads', () => {
     vi.stubGlobal('fetch', fetchMock)
     render(<BrainHubDownloads />)
     await waitFor(() => expect(screen.getByText(/Desktop app version 0\.1\.17\./)).toBeInTheDocument())
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/brain-hub/release')
+    expect(fetchMock.mock.calls[0][0]).toBe(`${import.meta.env.VITE_API_URL || ''}/api/brain-hub/release`)
+    expect(import.meta.env.VITE_API_URL).toBe('http://localhost:8080') // the test setup's API base is used
     expect(screen.getByRole('link', { name: 'Download for macOS' })).toHaveAttribute('href', 'https://example.test/BrainHub-mac-0.1.17.zip')
     expect(screen.getByRole('link', { name: 'Download for Windows' })).toHaveAttribute('href', 'https://example.test/Brain.Hub_0.1.17_x64-setup.exe')
     expect(screen.getByRole('link', { name: 'Download for Linux' })).toHaveAttribute('href', 'https://example.test/Brain.Hub_0.1.17_amd64.AppImage')
