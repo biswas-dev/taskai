@@ -62,6 +62,7 @@ func buildTestRouter(server *Server) chi.Router {
 		})
 
 		r.Get("/public/wiki/{token}", server.HandleGetPublicWikiPage)
+		r.Get("/brain-hub/release", server.HandleBrainHubRelease)
 
 		r.Group(func(r chi.Router) {
 			r.Use(server.JWTAuth)

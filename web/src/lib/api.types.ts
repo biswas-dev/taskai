@@ -691,6 +691,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/brain-hub/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Latest Brain Hub Release
+         * @description The newest published Brain Hub (llm-brain) desktop client release (client-v tag) and its download links. Public. The server asks GitHub at most once every 10 minutes and serves the last good answer when GitHub fails.
+         */
+        get: operations["getBrainHubRelease"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sync/objects": {
         parameters: {
             query?: never;
@@ -4325,6 +4345,45 @@ export interface operations {
                 };
             };
             500: components["responses"]["InternalError"];
+        };
+    };
+    getBrainHubRelease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The release */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example client-v0.1.17 */
+                        tag: string;
+                        /** @example 0.1.17 */
+                        version: string;
+                        assets: {
+                            name: string;
+                            /** Format: uri */
+                            url: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description GitHub did not answer and there is no earlier release to serve */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     listSyncObjects: {

@@ -1,4 +1,5 @@
-// Each claim is checked against the llm-brain README and docs (hive, cluster, memory, insights, desktop app).
+// Each claim is checked against the llm-brain README and docs (hive, cluster, memory, insights, desktop app);
+// the activity tracker (/activity) shipped in hub 0.1.18.
 const features = [
   {
     title: 'One set of skills for every CLI',
@@ -17,8 +18,8 @@ const features = [
     body: 'TaskAI has a storage API for encrypted objects. Brain Hub will use it to sync skills, rules and settings between your machines. TaskAI keeps only encrypted bytes and cannot read them.',
   },
   {
-    title: 'Activity and insights',
-    body: 'See every session from every machine in one place, with full-text search, token use, quota and cost estimates, and a weekday by hour heatmap of your work.',
+    title: 'Activity tracker and insights',
+    body: 'The activity tracker shows a daily heat map and an hour-by-weekday time map, per hub and per session. Search every session from every machine, and see token use, quota and cost estimates.',
   },
   {
     title: 'Reviews on every change',
