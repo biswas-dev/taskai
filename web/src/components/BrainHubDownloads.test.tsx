@@ -12,7 +12,7 @@ const asset = (name: string) => ({ name, url: `https://example.test/${name}` })
 const release = {
   tag: 'client-v0.1.17',
   version: '0.1.17',
-  assets: ['BrainHub-mac-0.1.17.zip', 'Brain.Hub_0.1.17_x64-setup.exe', 'Brain.Hub_0.1.17_x64_en-US.msi', 'Brain.Hub_0.1.17_amd64.AppImage', 'Brain.Hub_0.1.17_amd64.deb', 'Brain.Hub-0.1.17-1.x86_64.rpm'].map(asset),
+  assets: ['BrainHub-mac-0.1.17.zip', 'Brain.Hub_0.1.17_x64-setup.exe', 'Brain.Hub_0.1.17_x64_en-US.msi', 'Brain.Hub_0.1.17_amd64.AppImage', 'Brain.Hub_0.1.17_amd64.deb', 'Brain.Hub-0.1.17-1.x86_64.rpm', 'BrainHub-android-0.1.17-testkey.apk', 'BrainHub-android-0.1.17.apk', 'BrainHub-ios-0.1.17-unsigned.ipa'].map(asset),
 }
 
 afterEach(() => {
@@ -24,7 +24,7 @@ describe('BrainHubDownloads', () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve(release) })
     vi.stubGlobal('fetch', fetchMock)
     render(<BrainHubDownloads />)
-    await waitFor(() => expect(screen.getByText(/Desktop app version 0\.1\.17\./)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText(/Version 0\.1\.17\./)).toBeInTheDocument())
     expect(fetchMock.mock.calls[0][0]).toBe('/api/brain-hub/release')
     expect(screen.getByRole('link', { name: 'Download for macOS' })).toHaveAttribute('href', 'https://example.test/BrainHub-mac-0.1.17.zip')
     expect(screen.getByRole('link', { name: 'Download for Windows' })).toHaveAttribute('href', 'https://example.test/Brain.Hub_0.1.17_x64-setup.exe')
@@ -32,6 +32,24 @@ describe('BrainHubDownloads', () => {
     expect(screen.getByRole('link', { name: '.msi' })).toHaveAttribute('href', 'https://example.test/Brain.Hub_0.1.17_x64_en-US.msi')
     expect(screen.getByRole('link', { name: '.deb' })).toHaveAttribute('href', 'https://example.test/Brain.Hub_0.1.17_amd64.deb')
     expect(screen.getByRole('link', { name: '.rpm' })).toHaveAttribute('href', 'https://example.test/Brain.Hub-0.1.17-1.x86_64.rpm')
+    // The testkey build comes first in the list, so this also checks that the matcher skips it.
+    expect(screen.getByRole('link', { name: 'Download for Android' })).toHaveAttribute('href', 'https://example.test/BrainHub-android-0.1.17.apk')
+    expect(screen.getByRole('link', { name: 'Download for iPhone and iPad' })).toHaveAttribute('href', 'https://example.test/BrainHub-ios-0.1.17-unsigned.ipa')
+  })
+
+  it('never offers the testkey APK, even when it is the only APK', async () => {
+    const onlyTestkey = { ...release, assets: release.assets.filter(a => a.name !== 'BrainHub-android-0.1.17.apk') }
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve(onlyTestkey) }))
+    render(<BrainHubDownloads />)
+    await waitFor(() => expect(screen.getByText(/Version 0\.1\.17\./)).toBeInTheDocument())
+    expect(screen.getByRole('link', { name: 'Download for Android' })).toHaveAttribute('href', 'https://github.com/anchoo2kewl/llm-brain/releases')
+  })
+
+  it('links the desktop and the phone install notes', () => {
+    vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise(() => {})))
+    render(<BrainHubDownloads />)
+    expect(screen.getByRole('link', { name: 'desktop install notes' })).toHaveAttribute('href', 'https://github.com/anchoo2kewl/llm-brain/blob/main/docs/desktop-app.md')
+    expect(screen.getByRole('link', { name: 'phone install notes' })).toHaveAttribute('href', 'https://github.com/anchoo2kewl/llm-brain/blob/main/docs/mobile-app.md')
   })
 
   it('uses the VITE_API_URL base when it is set', async () => {
@@ -49,7 +67,7 @@ describe('BrainHubDownloads', () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve(release) })
     vi.stubGlobal('fetch', fetchMock)
     render(<><BrainHubDownloads /><BrainHubDownloads /></>)
-    await waitFor(() => expect(screen.getAllByText(/Desktop app version 0\.1\.17\./)).toHaveLength(2))
+    await waitFor(() => expect(screen.getAllByText(/Version 0\.1\.17\./)).toHaveLength(2))
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
@@ -57,7 +75,9 @@ describe('BrainHubDownloads', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
     render(<BrainHubDownloads />)
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('could not be found'))
-    expect(screen.getByRole('link', { name: 'Download for macOS' })).toHaveAttribute('href', 'https://github.com/anchoo2kewl/llm-brain/releases')
+    for (const system of ['macOS', 'Android', 'iPhone and iPad']) {
+      expect(screen.getByRole('link', { name: `Download for ${system}` })).toHaveAttribute('href', 'https://github.com/anchoo2kewl/llm-brain/releases')
+    }
   })
 
   it('shows the fallback on a non-OK answer, then tries again on the next mount', async () => {

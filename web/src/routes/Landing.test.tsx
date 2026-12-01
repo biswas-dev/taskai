@@ -24,7 +24,7 @@ describe('Landing', () => {
     for (const title of ['One set of skills for every CLI', 'Many hubs, many machines', 'Shared agent memory', 'Encrypted sync through TaskAI (in progress)', 'Activity tracker and insights', 'Reviews on every change', 'Desktop apps']) {
       expect(screen.getByRole('heading', { level: 3, name: title })).toBeInTheDocument()
     }
-    for (const system of ['macOS', 'Windows', 'Linux']) {
+    for (const system of ['macOS', 'Windows', 'Linux', 'Android', 'iPhone and iPad']) {
       expect(screen.getByRole('link', { name: `Download for ${system}` })).toBeInTheDocument()
     }
     expect(section).toHaveTextContent('Brain Hub is open source (MIT, source on GitHub). TaskAI is proprietary.')
