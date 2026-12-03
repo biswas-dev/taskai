@@ -13,7 +13,7 @@ export default function SiteNav() {
   const { pathname } = useLocation()
   // The sections are on the landing page. From another page, the same links go there.
   const prefix = pathname === '/' ? '' : '/'
-  const onBrainHub = pathname.endsWith('/brain-hub')
+  const onBrainHub = pathname.replace(/\/+$/, '') === '/brain-hub'
 
   return (
     <nav aria-label="Main" className="fixed top-0 left-0 right-0 z-50 bg-dark-bg-base/80 backdrop-blur-lg border-b border-dark-border-subtle">

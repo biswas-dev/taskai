@@ -24,6 +24,14 @@ describe('SiteNav', () => {
     expect(screen.getByRole('link', { name: 'Features' })).toHaveAttribute('href', '/#features')
   })
 
+  it('marks Brain Hub as current with a trailing slash, and not on a path that only ends the same', () => {
+    const { unmount } = at('/brain-hub/')
+    expect(screen.getByRole('link', { name: 'Brain Hub' })).toHaveAttribute('aria-current', 'page')
+    unmount()
+    at('/other/brain-hub')
+    expect(screen.getByRole('link', { name: 'Brain Hub' })).not.toHaveAttribute('aria-current')
+  })
+
   it('marks Brain Hub as the current page only on its page', () => {
     const { unmount } = at('/brain-hub')
     expect(screen.getByRole('link', { name: 'Brain Hub' })).toHaveAttribute('aria-current', 'page')
