@@ -66,11 +66,11 @@ export default function BrainHub() {
                     </span>
                   )}
                 </div>
-                <h1 className="mt-6 text-[2.5rem] font-semibold leading-[1.05] tracking-[-0.02em] sm:text-6xl lg:text-[3.5rem] xl:text-[4rem]">
+                <h1 className="mt-6 text-[2rem] min-[380px]:text-[2.5rem] font-semibold leading-[1.05] tracking-[-0.02em] sm:text-6xl lg:text-[3.5rem] xl:text-[4rem]">
                   <span className="block">Your agents live</span>{' '}
-                  <span className="block whitespace-nowrap text-[var(--bh-server)]">on your computers.</span>{' '}
+                  <span className="block sm:whitespace-nowrap text-[var(--bh-server)]">on your computers.</span>{' '}
                   <span className="mt-2 block">Your phone is</span>{' '}
-                  <span className="block whitespace-nowrap text-[var(--bh-client)]">just a window.</span>
+                  <span className="block sm:whitespace-nowrap text-[var(--bh-client)]">just a window.</span>
                 </h1>
                 <p className="mt-6 max-w-xl text-lg leading-relaxed text-dark-text-secondary md:text-xl">
                   Brain Hub runs Claude Code, Codex and Gemini on machines you own. The apps just show them.
