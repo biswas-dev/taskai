@@ -15,10 +15,10 @@ export interface Layout {
   serverBand: Point
   syncBand: Point | null
   clients: Rect[]
-  clientIcon: { size: number; y: number; l1: number; l2: number } // offsets from the top of a client box
+  clientIcon: { dev: number; devY: number; brand: number; l1: number; l2: number } // device height, brand glyph size (0 = none) and offsets from the top of a client box
   bus: Rect
   hubs: Rect[]
-  hubIcon: { size: number; x: number; y: number; textX: number; textY: number } // offsets from the corner of a hub box
+  hubIcon: { w: number; x: number; y: number; textX: number; textY: number } // machine width and offsets from the corner of a hub box
   chip: (id: ChipId, hub: number) => Rect
   chipText: 'label' | 'short'
   taskai: Rect
@@ -88,20 +88,25 @@ function assemble(p: Parts): Layout {
 }
 
 function wide(): Layout {
-  const clients: Rect[] = CLIENTS.map((_, i) => ({ x: 6 + i * 128, y: 34, w: 116, h: 80 }))
-  const bus: Rect = { x: 6, y: 156, w: 628, h: 34 }
+  const clients: Rect[] = CLIENTS.map((_, i) => ({ x: 6 + i * 190, y: 34, w: 170, h: 112 }))
+  const bus: Rect = { x: 6, y: 176, w: 948, h: 34 }
   const busY = bus.y + bus.h / 2
-  const hubs: Rect[] = HUBS.map((_, i) => ({ x: 6 + i * 214, y: 250, w: 200, h: 300 }))
-  const taskai: Rect = { x: 6, y: 624, w: 628, h: 70 }
-  const chip: Layout['chip'] = (id, hub) => ({ x: hubs[hub].x + 14, y: hubs[hub].y + 54 + chipIndex(id) * 60, w: 172, h: 50 })
+  const hubs: Rect[] = HUBS.map((_, i) => ({ x: 6 + i * 324, y: 262, w: 300, h: 180 }))
+  const taskai: Rect = { x: 6, y: 520, w: 948, h: 74 }
+  // Terminals are one wide box on top, then memory, skills and rules side by side.
+  const chip: Layout['chip'] = (id, hub) => {
+    const j = chipIndex(id)
+    const h = hubs[hub]
+    return j === 0 ? { x: h.x + 12, y: h.y + 60, w: 276, h: 50 } : { x: h.x + 12 + (j - 1) * 95, y: h.y + 122, w: 86, h: 44 }
+  }
   const hubX = (hub: number) => hubs[hub].x + hubs[hub].w / 2
   const entry = (hub: number): Point => [hubX(hub), hubs[hub].y]
   const bottom = (hub: number): Point => [hubX(hub), hubs[hub].y + hubs[hub].h]
   const hubSync = (hub: number): Point[] => [bottom(hub), [hubX(hub), taskai.y]]
   return assemble({
     base: {
-      id: 'wide', w: 640, h: 704, clientBand: [6, 20], serverBand: [6, 238], syncBand: [6, 612], clients,
-      clientIcon: { size: 24, y: 12, l1: 52, l2: 69 }, bus, hubs, hubIcon: { size: 20, x: 14, y: 12, textX: 42, textY: 28 },
+      id: 'wide', w: 960, h: 612, clientBand: [6, 20], serverBand: [6, 248], syncBand: [6, 508], clients,
+      clientIcon: { dev: 54, devY: 10, brand: 18, l1: 86, l2: 104 }, bus, hubs, hubIcon: { w: 56, x: 14, y: 10, textX: 82, textY: 38 },
       chipText: 'label', taskai,
     },
     chip,
@@ -109,7 +114,11 @@ function wide(): Layout {
     entry,
     railFromBus: hub => [[hubX(hub), busY], entry(hub)],
     railHop: (from, to) => [entry(from), [hubX(from), busY], [hubX(to), busY], entry(to)],
-    syncPath: (id, hub) => [centre(chip(id, hub)), ...hubSync(hub)],
+    syncPath: (id, hub) => {
+      const c = centre(chip(id, hub))
+      const b = bottom(hub)
+      return [c, [c[0], b[1]], b, [hubX(hub), taskai.y]]
+    },
     hubSync,
     links: [
       ...clients.map(r => `M${r.x + r.w / 2} ${r.y + r.h} V${busY}`),
@@ -140,7 +149,7 @@ function narrow(): Layout {
   return assemble({
     base: {
       id: 'narrow', w: 320, h: 630, clientBand: [3, 13], serverBand: [44, 168], syncBand: null, clients,
-      clientIcon: { size: 20, y: 6, l1: 40, l2: 56 }, bus, hubs, hubIcon: { size: 16, x: 12, y: 7, textX: 34, textY: 20 },
+      clientIcon: { dev: 26, devY: 5, brand: 0, l1: 45, l2: 60 }, bus, hubs, hubIcon: { w: 30, x: 10, y: 6, textX: 46, textY: 22 },
       chipText: 'short', taskai,
     },
     chip,

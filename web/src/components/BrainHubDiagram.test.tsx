@@ -147,11 +147,15 @@ describe('BrainHubDiagram', () => {
     vi.stubGlobal('matchMedia', vi.fn().mockImplementation(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })))
     const { container } = render(<BrainHubDiagram />)
     expect(container.querySelector('svg.bh-svg')).toHaveClass('bh-wide')
+    expect(container.querySelector('svg.bh-svg')?.getAttribute('viewBox')).toBe('0 0 960 612')
   })
 
-  it('draws the five client icons and a server glyph on each hub, hidden from screen readers', () => {
+  it('draws a device for each of the five apps, a machine on each hub and a cloud, hidden from screen readers', () => {
     const { container } = render(<BrainHubDiagram />)
-    expect(container.querySelectorAll('svg.bh-svg svg[aria-hidden="true"]').length).toBeGreaterThanOrEqual(5 + 3 + 1)
+    expect(container.querySelectorAll('svg.bh-svg .bh-dev')).toHaveLength(5 + 3 + 1)
+    expect(container.querySelectorAll('svg.bh-svg .bh-phone')).toHaveLength(2)
+    expect(container.querySelectorAll('svg.bh-svg svg[aria-hidden="true"]').length).toBeGreaterThanOrEqual(5) // brand glyphs
+    expect(screen.getByRole('group', { name: 'Colour key' }).querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(3)
   })
 
   describe('autoplay', () => {

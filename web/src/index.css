@@ -31,6 +31,9 @@
     --bh-client: #6db0f2; --bh-client-soft: #14293f;
     --bh-server: #4fd1a0; --bh-server-soft: #123428;
     --bh-sync: #f0b24d; --bh-sync-soft: #3a2a0e;
+    /* Brain Hub art: device frames, shadow, always-dark terminal screens and the bright sticker fills */
+    --bh-ink: #d5dae4; --bh-device: #1c2028; --bh-shade: #2d3340; --bh-screen: #0a0d12; --bh-paper: #14171d;
+    --bh-neon-server: #4fd1a0; --bh-neon-client: #6db0f2; --bh-neon-sync: #f0b24d; --bh-neon-coral: #ff8a5c; --bh-neon-pink: #f48cc0;
   }
 
   /* ── Light mode override ── */
@@ -56,6 +59,7 @@
     --bh-client: #1d5fa8; --bh-client-soft: #e3eef9;
     --bh-server: #0f6b4d; --bh-server-soft: #e1f2ea;
     --bh-sync: #9a5b00; --bh-sync-soft: #fbefd9;
+    --bh-ink: #15181e; --bh-device: #ffffff; --bh-shade: #15181e; --bh-paper: #ffffff;
   }
 
   /* 300/400 accent text is made for dark backgrounds; on light ones it is below 4.5:1 (WCAG AA), so light mode
@@ -215,10 +219,10 @@ html.light .bh-hero-bg { background-image:
   background-size: 18px 18px;
 }
 .bh-svg text { fill: rgb(var(--color-text-primary)); font-family: inherit; }
-.bh-svg .bh-head { font-size: 15px; font-weight: 600; }
-.bh-svg .bh-sub { font-size: 12.5px; fill: rgb(var(--color-text-secondary)); }
-.bh-svg .bh-lab { font-size: 13px; }
-.bh-svg .bh-band { font-size: 12px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; paint-order: stroke; stroke: rgb(var(--color-bg-primary)); stroke-width: 6px; stroke-linejoin: round; }
+.bh-svg .bh-head { font-size: 18px; font-weight: 700; }
+.bh-svg .bh-sub { font-size: 15px; fill: rgb(var(--color-text-secondary)); }
+.bh-svg .bh-lab { font-size: 16px; font-weight: 600; }
+.bh-svg .bh-band { font-size: 14px; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; paint-order: stroke; stroke: rgb(var(--color-bg-primary)); stroke-width: 6px; stroke-linejoin: round; }
 .bh-svg .bh-band-client { fill: var(--bh-client); }
 .bh-svg .bh-band-server { fill: var(--bh-server); }
 .bh-svg .bh-band-sync { fill: var(--bh-sync); }
@@ -226,34 +230,42 @@ html.light .bh-hero-bg { background-image:
 .bh-svg.bh-narrow .bh-head { font-size: 13px; }
 .bh-svg.bh-narrow .bh-client .bh-head { font-size: 12px; }
 .bh-svg.bh-narrow .bh-sub { font-size: 12px; }
-.bh-svg.bh-narrow .bh-lab { font-size: 12px; }
+.bh-svg.bh-narrow .bh-lab { font-size: 12px; font-weight: 600; }
 .bh-svg.bh-narrow .bh-band { font-size: 12px; letter-spacing: 0.05em; }
 .bh-node { cursor: pointer; transition: opacity 0.25s; }
 .bh-client { color: var(--bh-client); }
 .bh-server { color: var(--bh-server); }
 .bh-sync { color: var(--bh-sync); }
 .bh-node:focus-visible { outline: 3px solid rgb(var(--color-text-primary)); outline-offset: 2px; }
-.bh-node rect { stroke-width: 1.5; transition: stroke-width 0.2s; }
-.bh-node:hover rect { stroke-width: 2.5; }
+.bh-node > rect { stroke-width: 2; transition: stroke-width 0.2s; }
+.bh-node:hover > rect { stroke-width: 3; }
 .bh-client > rect { fill: var(--bh-client-soft); stroke: var(--bh-client); }
 .bh-server > rect { fill: var(--bh-server-soft); stroke: var(--bh-server); }
 .bh-sync > rect { fill: var(--bh-sync-soft); stroke: var(--bh-sync); }
-.bh-chip > rect { fill: rgb(var(--color-bg-primary)); stroke: var(--bh-server); stroke-width: 1; }
-.bh-node.bh-sel > rect { stroke-width: 3; }
+.bh-chip > rect { fill: rgb(var(--color-bg-primary)); stroke: var(--bh-server); stroke-width: 1.5; }
+.bh-node.bh-sel > rect { stroke-width: 4; }
 .bh-dim { opacity: 0.22; }
 .bh-bus { fill: var(--bh-client-soft); stroke: var(--bh-client); stroke-width: 1; stroke-dasharray: 4 4; }
-.bh-link { stroke: var(--bh-client); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 2 6; fill: none; opacity: 0.8; }
+.bh-link { stroke: var(--bh-client); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 2 6; fill: none; opacity: 0.8; }
 .bh-link-sync { stroke: var(--bh-sync); stroke-dasharray: 5 6; }
-.bh-live .bh-link { animation: bh-flow 1.2s linear infinite; filter: drop-shadow(0 0 3px var(--bh-client)); }
+.bh-live .bh-link { animation: bh-flow 1.2s linear infinite; filter: drop-shadow(0 0 4px var(--bh-client)); }
+.bh-live .bh-server > rect:first-child { filter: drop-shadow(0 0 8px color-mix(in srgb, var(--bh-server) 45%, transparent)); }
+.bh-live .bh-sync > rect:first-child { filter: drop-shadow(0 0 8px color-mix(in srgb, var(--bh-sync) 45%, transparent)); }
 .bh-live .bh-link-sync { animation-duration: 1.8s; filter: drop-shadow(0 0 3px var(--bh-sync)); }
 /* A box glows while a packet travels to it and while its step is shown. The key of the rect changes on each step. */
 .bh-pulse > rect { stroke-width: 3; filter: drop-shadow(0 0 7px currentColor); animation: bh-glow 1.1s ease-out; }
 .bh-pkt-client { fill: var(--bh-client); }
 .bh-pkt-server { fill: var(--bh-server); }
 .bh-pkt-sync { fill: var(--bh-sync); }
-.bh-pkt { stroke: rgb(var(--color-bg-base)); stroke-width: 2; }
-.bh-svg .bh-pkt-tag { font-size: 12.5px; font-weight: 600; paint-order: stroke; stroke: rgb(var(--color-bg-primary)); stroke-width: 5px; stroke-linejoin: round; }
-@keyframes bh-flow { to { stroke-dashoffset: -16; } }
+.bh-pkt { stroke: rgb(var(--color-bg-base)); stroke-width: 2; filter: drop-shadow(0 0 7px currentColor); }
+.bh-pkt-client { color: var(--bh-client); }
+.bh-pkt-server { color: var(--bh-server); }
+.bh-pkt-sync { color: var(--bh-sync); }
+.bh-pill-client { fill: var(--bh-client-soft); stroke: var(--bh-client); }
+.bh-pill-server { fill: var(--bh-server-soft); stroke: var(--bh-server); }
+.bh-pill-sync { fill: var(--bh-sync-soft); stroke: var(--bh-sync); }
+.bh-pkt-pill { stroke-width: 2; }
+.bh-svg .bh-pkt-tag { font-size: 14px; font-weight: 700; }
 @keyframes bh-glow { 0% { stroke-width: 1.5; filter: drop-shadow(0 0 0 transparent); } 100% { stroke-width: 3; filter: drop-shadow(0 0 7px currentColor); } }
 @media (prefers-reduced-motion: reduce) {
   .bh-live .bh-link, .bh-pulse > rect { animation: none; }

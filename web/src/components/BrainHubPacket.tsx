@@ -59,7 +59,12 @@ export default function BrainHubPacket({ step, active, runId, reduce, width, onD
   const kind = step.kind ?? 'client'
   // Keep the tag inside the drawing, also at its left and right edge.
   const anchor = x < 70 ? 'start' : x > width - 70 ? 'end' : 'middle'
-  const dx = anchor === 'start' ? -6 : anchor === 'end' ? 6 : 0
+  const dx = anchor === 'start' ? -2 : anchor === 'end' ? 2 : 0
+  const tag = step.tag ?? ''
+  const pillW = tag.length * 8 + 22
+  const tx = x + dx
+  const pillX = anchor === 'start' ? tx - 10 : anchor === 'end' ? tx - pillW + 10 : tx - pillW / 2
+  const ty = y < 40 ? y + 32 : y - 18 // text baseline
   return (
     <g aria-hidden="true" data-testid="packet">
       {frame.trail.map((t, i) => (
@@ -67,7 +72,12 @@ export default function BrainHubPacket({ step, active, runId, reduce, width, onD
       ))}
       <circle cx={x} cy={y} r="15" className={`bh-pkt-${kind}`} opacity="0.25" />
       <circle cx={x} cy={y} r="8" className={`bh-pkt bh-pkt-${kind}`} />
-      <text className="bh-pkt-tag" x={x + dx} y={y < 36 ? y + 28 : y - 17} textAnchor={anchor}>{step.tag}</text>
+      {tag && (
+        <>
+          <rect className={`bh-pkt-pill bh-pill-${kind}`} x={pillX} y={ty - 17} width={pillW} height="25" rx="12.5" />
+          <text className="bh-pkt-tag" x={pillX + pillW / 2} y={ty} textAnchor="middle">{tag}</text>
+        </>
+      )}
     </g>
   )
 }

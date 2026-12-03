@@ -21,6 +21,7 @@ const LINE = {
   globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z',
   download: 'M12 4v11 M7.5 11L12 15.5 16.5 11 M5 20h14',
   chevron: 'M6 9l6 6 6-6',
+  key: 'M15.5 4a5.5 5.5 0 1 1-4.9 8L3 19.6V21h3v-2h2v-2h2l1.5-1.5A5.5 5.5 0 0 1 15.5 4z M16.5 8.5h.01',
 } as const
 
 export type IconName = keyof typeof BRAND | keyof typeof LINE

@@ -1,0 +1,112 @@
+/* Brain Hub illustrations: devices, hero scene, storyboard, sticker tiles. Colours are the --bh-* variables
+   from index.css, so both themes work. Every animation stops under prefers-reduced-motion. */
+
+/* ---- devices ---- */
+.bh-body { fill: var(--bh-device); stroke: var(--bh-ink); stroke-width: 3; stroke-linejoin: round; }
+.bh-shade { fill: var(--bh-shade); }
+.bh-screen { fill: var(--bh-screen); stroke: var(--bh-ink); stroke-width: 2; }
+.bh-screen-glow { filter: drop-shadow(0 0 7px color-mix(in srgb, var(--bh-neon-server) 55%, transparent)); }
+.bh-inkfill { fill: var(--bh-ink); }
+.bh-vent { opacity: 0.35; }
+.bh-bubble { fill: rgb(255 255 255 / 0.09); }
+.bh-bubble-client { fill: var(--bh-neon-client); }
+.bh-bar { fill: #0a0d12; opacity: 0.75; }
+.bh-input { fill: none; stroke: rgb(255 255 255 / 0.28); stroke-width: 1.5; }
+.bh-browser .bh-input { fill: var(--bh-screen); stroke: var(--bh-ink); stroke-width: 1.5; }
+.bh-dot-a { fill: var(--bh-neon-coral); }
+.bh-dot-b { fill: var(--bh-neon-sync); }
+.bh-dot-c { fill: var(--bh-neon-server); }
+.bh-led { fill: var(--bh-neon-server); animation: bh-led 2.4s ease-in-out infinite; }
+.bh-led-late { animation-delay: 0.9s; fill: var(--bh-neon-sync); }
+.bh-chev { fill: none; stroke: var(--bh-neon-server); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bh-row { transform-box: fill-box; transform-origin: left center; }
+.bh-row-server { fill: var(--bh-neon-server); }
+.bh-row-client { fill: var(--bh-neon-client); }
+.bh-row-sync { fill: var(--bh-neon-sync); }
+.bh-row-dim { fill: rgb(255 255 255 / 0.32); }
+.bh-cursor { fill: var(--bh-neon-server); animation: bh-blink 1.05s steps(1) infinite; }
+.bh-cloud-body { fill: var(--bh-neon-sync); stroke: var(--bh-ink); stroke-width: 3; stroke-linejoin: round; }
+.bh-cloud-label { fill: #1b1204; font-weight: 800; letter-spacing: -0.01em; font-family: inherit; }
+.bh-lock path { stroke: #1b1204; stroke-width: 3.5; }
+.bh-lock rect { fill: #1b1204; }
+.bh-mini .bh-body { stroke-width: 1.8px; vector-effect: non-scaling-stroke; }
+.bh-mini .bh-screen { stroke-width: 1.2px; vector-effect: non-scaling-stroke; }
+.bh-mini .bh-cloud-body { stroke-width: 1.8px; vector-effect: non-scaling-stroke; }
+.bh-mini .bh-screen-glow { filter: none; }
+@keyframes bh-blink { 50% { opacity: 0; } }
+@keyframes bh-led { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@keyframes bh-type { 0%, 8% { transform: scaleX(0); } 30%, 88% { transform: scaleX(1); } 100% { transform: scaleX(0); } }
+@keyframes bh-flow { to { stroke-dashoffset: -20; } }
+
+/* ---- hero scene ---- */
+.bh-art-label { font-size: 20px; font-weight: 700; font-family: inherit; letter-spacing: 0.01em; }
+.bh-art-label-client { fill: var(--bh-client); }
+.bh-art-label-server { fill: var(--bh-server); }
+.bh-art-label-sync { fill: var(--bh-sync); }
+.bh-art-name { font-size: 20px; font-weight: 700; font-family: inherit; fill: rgb(var(--color-text-primary)); }
+.bh-wire { fill: none; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 2 10; animation: bh-flow 1.6s linear infinite; }
+.bh-wire-client { stroke: var(--bh-client); }
+.bh-wire-sync { stroke: var(--bh-sync); }
+.bh-spark { filter: drop-shadow(0 0 5px currentColor); stroke: var(--bh-paper); stroke-width: 2; }
+.bh-spark-client { fill: var(--bh-neon-client); color: var(--bh-neon-client); }
+.bh-spark-server { fill: var(--bh-neon-server); color: var(--bh-neon-server); }
+.bh-spark-sync { fill: var(--bh-neon-sync); color: var(--bh-neon-sync); }
+.bh-hero-art { position: relative; }
+.bh-hero-art::before {
+  content: ''; position: absolute; inset: 6% 2% 4%; z-index: 0; border-radius: 40px; opacity: 0.9;
+  background:
+    radial-gradient(60% 50% at 78% 32%, color-mix(in srgb, var(--bh-neon-server) 20%, transparent), transparent 70%),
+    radial-gradient(45% 45% at 18% 55%, color-mix(in srgb, var(--bh-neon-client) 22%, transparent), transparent 70%),
+    radial-gradient(40% 25% at 70% 92%, color-mix(in srgb, var(--bh-neon-sync) 22%, transparent), transparent 70%);
+  filter: blur(18px);
+}
+.bh-hero-art svg { position: relative; z-index: 1; overflow: visible; }
+
+/* ---- storyboard ---- */
+.bh-card { transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.bh-card[data-armed='true'][data-seen='false'] { opacity: 0; transform: translateY(26px) rotate(-0.6deg); }
+.bh-card:nth-child(2) { transition-delay: 0.08s; }
+.bh-card:nth-child(3) { transition-delay: 0.04s; }
+.bh-card:nth-child(4) { transition-delay: 0.12s; }
+.bh-typing .bh-row { animation: bh-type 4.2s ease-out infinite; animation-delay: calc(var(--i) * 0.45s); }
+.bh-story-text { font-size: 14px; font-weight: 700; font-family: inherit; fill: #0a0d12; }
+.bh-chip-label { font-size: 14px; font-weight: 700; font-family: inherit; fill: rgb(var(--color-text-primary)); }
+.bh-pill { fill: var(--bh-device); stroke: var(--bh-ink); stroke-width: 2.5; }
+.bh-badge-pulse { animation: bh-badge 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes bh-badge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+.bh-pop { transform-box: fill-box; transform-origin: 20% 100%; }
+[data-seen='true'] .bh-pop { animation: bh-pop 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) both; animation-delay: calc(var(--d) * 0.5s + 0.2s); }
+@keyframes bh-pop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.bh-trail { fill: none; stroke: rgb(var(--color-text-tertiary)); stroke-width: 2.5; stroke-dasharray: 3 8; stroke-linecap: round; }
+
+/* ---- sticker tiles ---- */
+.bh-tile { position: relative; transition: transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1), box-shadow 0.25s; box-shadow: 6px 6px 0 var(--bh-shade); border: 3px solid var(--bh-ink); background: var(--bh-device); }
+.bh-tile:hover { transform: translate(-2px, -3px) rotate(0deg) !important; box-shadow: 9px 10px 0 var(--bh-shade); }
+.bh-glyph { overflow: visible; }
+.bh-glyph .g-ink { fill: none; stroke: var(--bh-ink); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.bh-glyph .g-fill { fill: var(--t); stroke: var(--bh-ink); stroke-width: 3.5; stroke-linejoin: round; }
+.bh-glyph .g-soft { fill: var(--t); opacity: 0.55; stroke: var(--bh-ink); stroke-width: 3.5; stroke-linejoin: round; }
+.bh-glyph .g-dark { fill: var(--bh-screen); stroke: var(--bh-ink); stroke-width: 3.5; stroke-linejoin: round; }
+.bh-glyph .g-line { fill: none; stroke: var(--t); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.bh-glyph .g-solid { fill: var(--bh-screen); }
+.bh-glyph .g-mv { transition: transform 0.4s cubic-bezier(0.3, 1.6, 0.5, 1); transform-box: fill-box; transform-origin: center; }
+.bh-tile:hover .g-a { transform: translate(-5px, 6px); }
+.bh-tile:hover .g-b { transform: translate(0, -7px); }
+.bh-tile:hover .g-c { transform: translate(0, 7px); }
+.bh-tile:hover .g-spin { transform: rotate(35deg) scale(1.08); }
+.bh-tile:hover .g-grow { transform: scale(1.35) rotate(-10deg); }
+.bh-tile:hover .g-tilt { transform: rotate(-6deg) scale(1.04); }
+.bh-glyph .g-check { stroke-dasharray: 60; stroke-dashoffset: 0; }
+.bh-tile:hover .g-check { animation: bh-draw 0.7s ease both; }
+@keyframes bh-draw { from { stroke-dashoffset: 60; } to { stroke-dashoffset: 0; } }
+.bh-chipbar { transition: transform 0.2s; }
+.bh-chipbar:hover { transform: translateY(-2px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .bh-led, .bh-cursor, .bh-wire, .bh-typing .bh-row, .bh-badge-pulse, .bh-pop { animation: none !important; }
+  .bh-card, .bh-tile, .bh-glyph .g-mv, .bh-chipbar { transition: none !important; }
+  .bh-card[data-armed='true'][data-seen='false'] { opacity: 1; transform: none; }
+  .bh-tile:hover, .bh-chipbar:hover { transform: none !important; }
+  .bh-tile:hover .g-mv { transform: none; }
+  .bh-tile:hover .g-check { animation: none; }
+}
