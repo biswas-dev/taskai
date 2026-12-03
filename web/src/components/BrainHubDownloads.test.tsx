@@ -20,29 +20,24 @@ afterEach(() => {
 })
 
 describe('BrainHubDownloads', () => {
-  it('links each system to its asset in the release from the TaskAI API (not GitHub)', async () => {
+  it('links each system to its stable TaskAI path, with no name matching in the browser', async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve(release) })
     vi.stubGlobal('fetch', fetchMock)
     render(<BrainHubDownloads />)
+    const stable = (platform: string) => `/api/brain-hub/latest/${platform}`
+    // The links are right at once, before the release call answers.
+    expect(screen.getByRole('link', { name: 'Download for macOS' })).toHaveAttribute('href', stable('mac'))
+    expect(screen.getByRole('link', { name: 'Download for Windows' })).toHaveAttribute('href', stable('windows'))
+    expect(screen.getByRole('link', { name: 'Download for Linux' })).toHaveAttribute('href', stable('linux'))
+    expect(screen.getByRole('link', { name: '.msi' })).toHaveAttribute('href', stable('windows-msi'))
+    expect(screen.getByRole('link', { name: '.deb' })).toHaveAttribute('href', stable('linux-deb'))
+    expect(screen.getByRole('link', { name: '.rpm' })).toHaveAttribute('href', stable('linux-rpm'))
+    expect(screen.getByRole('link', { name: 'Download for Android' })).toHaveAttribute('href', stable('android'))
+    expect(screen.getByRole('link', { name: 'Download for iPhone and iPad' })).toHaveAttribute('href', stable('ios'))
+    // The release call only gives the version line, and the links do not change.
     await waitFor(() => expect(screen.getByText(/Version 0\.1\.17\./)).toBeInTheDocument())
     expect(fetchMock.mock.calls[0][0]).toBe('/api/brain-hub/release')
-    expect(screen.getByRole('link', { name: 'Download for macOS' })).toHaveAttribute('href', 'https://example.test/BrainHub-mac-0.1.17.zip')
-    expect(screen.getByRole('link', { name: 'Download for Windows' })).toHaveAttribute('href', 'https://example.test/Brain.Hub_0.1.17_x64-setup.exe')
-    expect(screen.getByRole('link', { name: 'Download for Linux' })).toHaveAttribute('href', 'https://example.test/Brain.Hub_0.1.17_amd64.AppImage')
-    expect(screen.getByRole('link', { name: '.msi' })).toHaveAttribute('href', 'https://example.test/Brain.Hub_0.1.17_x64_en-US.msi')
-    expect(screen.getByRole('link', { name: '.deb' })).toHaveAttribute('href', 'https://example.test/Brain.Hub_0.1.17_amd64.deb')
-    expect(screen.getByRole('link', { name: '.rpm' })).toHaveAttribute('href', 'https://example.test/Brain.Hub-0.1.17-1.x86_64.rpm')
-    // The testkey build comes first in the list, so this also checks that the matcher skips it.
-    expect(screen.getByRole('link', { name: 'Download for Android' })).toHaveAttribute('href', 'https://example.test/BrainHub-android-0.1.17.apk')
-    expect(screen.getByRole('link', { name: 'Download for iPhone and iPad' })).toHaveAttribute('href', 'https://example.test/BrainHub-ios-0.1.17-unsigned.ipa')
-  })
-
-  it('never offers the testkey APK, even when it is the only APK', async () => {
-    const onlyTestkey = { ...release, assets: release.assets.filter(a => a.name !== 'BrainHub-android-0.1.17.apk') }
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve(onlyTestkey) }))
-    render(<BrainHubDownloads />)
-    await waitFor(() => expect(screen.getByText(/Version 0\.1\.17\./)).toBeInTheDocument())
-    expect(screen.getByRole('link', { name: 'Download for Android' })).toHaveAttribute('href', 'https://github.com/anchoo2kewl/llm-brain/releases')
+    expect(screen.getByRole('link', { name: 'Download for macOS' })).toHaveAttribute('href', stable('mac'))
   })
 
   it('links the desktop and the phone install notes', () => {
@@ -60,6 +55,7 @@ describe('BrainHubDownloads', () => {
     vi.stubGlobal('fetch', fetchMock)
     render(<Fresh />)
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('http://localhost:8081/api/brain-hub/release'))
+    expect(screen.getByRole('link', { name: 'Download for macOS' })).toHaveAttribute('href', 'http://localhost:8081/api/brain-hub/latest/mac')
     vi.unstubAllEnvs()
   })
 
@@ -71,16 +67,17 @@ describe('BrainHubDownloads', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
-  it('falls back to the release page when GitHub does not answer', async () => {
+  it('shows the failed-load note when the release call fails, and the links stay stable', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
     render(<BrainHubDownloads />)
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('could not be found'))
-    for (const system of ['macOS', 'Android', 'iPhone and iPad']) {
-      expect(screen.getByRole('link', { name: `Download for ${system}` })).toHaveAttribute('href', 'https://github.com/anchoo2kewl/llm-brain/releases')
+    expect(screen.getByRole('link', { name: 'release page' })).toHaveAttribute('href', 'https://github.com/anchoo2kewl/llm-brain/releases')
+    for (const [system, platform] of [['macOS', 'mac'], ['Android', 'android'], ['iPhone and iPad', 'ios']]) {
+      expect(screen.getByRole('link', { name: `Download for ${system}` })).toHaveAttribute('href', `/api/brain-hub/latest/${platform}`)
     }
   })
 
-  it('shows the fallback on a non-OK answer, then tries again on the next mount', async () => {
+  it('shows the note on a non-OK answer, then tries again on the next mount', async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce({ ok: false, status: 403, json: () => Promise.resolve({}) })
       .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(release) })
@@ -89,15 +86,43 @@ describe('BrainHubDownloads', () => {
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('could not be found'))
     first.unmount()
     render(<BrainHubDownloads />)
-    await waitFor(() => expect(screen.getByRole('link', { name: 'Download for macOS' })).toHaveAttribute('href', 'https://example.test/BrainHub-mac-0.1.17.zip'))
+    await waitFor(() => expect(screen.getByText(/Version 0\.1\.17\./)).toBeInTheDocument())
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
-  it('falls back when the answer has no assets list', async () => {
+  it('shows the note when the answer has no assets list', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ error: 'x' }) }))
     render(<BrainHubDownloads />)
     await waitFor(() => expect(screen.getByRole('status')).toBeInTheDocument())
-    expect(screen.getByRole('link', { name: 'Download for Linux' })).toHaveAttribute('href', 'https://github.com/anchoo2kewl/llm-brain/releases')
   })
 
+  it('hides the version line when the page shows it elsewhere', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve(release) })
+    vi.stubGlobal('fetch', fetchMock)
+    render(<BrainHubDownloads showVersion={false} />)
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    await Promise.resolve()
+    expect(screen.queryByText(/Version 0\.1\.17/)).toBeNull()
+  })
+
+  it('has a card with an icon and a file type for each system', () => {
+    vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise(() => {})))
+    const { container } = render(<BrainHubDownloads />)
+    expect(container.querySelectorAll('li')).toHaveLength(5)
+    expect(container.querySelectorAll('li svg[aria-hidden="true"]').length).toBeGreaterThanOrEqual(10)
+    for (const hint of ['.zip', '.exe', 'AppImage', '.apk', '.ipa']) expect(screen.getByText(hint)).toBeInTheDocument()
+  })
+
+  it('shows only an icon on each download button, with the name for screen readers', () => {
+    vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise(() => {})))
+    const { container } = render(<BrainHubDownloads />)
+    for (const system of ['macOS', 'Windows', 'Linux', 'Android', 'iPhone and iPad']) {
+      const link = screen.getByRole('link', { name: `Download for ${system}` })
+      expect(link.querySelector('svg[aria-hidden="true"]')).not.toBeNull()
+      expect(link.querySelector('.sr-only')).toHaveTextContent(`Download for ${system}`)
+      expect(link).toHaveAttribute('title', `Download for ${system}`)
+    }
+    expect(Array.from(container.querySelectorAll('li > a')).map(a => a.textContent)).toEqual(Array.from(container.querySelectorAll('li > a')).map(a => a.querySelector('.sr-only')?.textContent))
+    expect(screen.queryByText('Also:')).toBeNull()
+  })
 })

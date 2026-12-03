@@ -711,6 +711,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/brain-hub/latest/{platform}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Latest Brain Hub Download
+         * @description A stable link to the newest Brain Hub client file of one platform. It answers 302 with the file link of the newest published client-v release, so the link stays the same when file names change. When the release or the file is not available, it answers 302 to the releases page. Public. It uses the same cache as the release endpoint.
+         */
+        get: operations["getBrainHubLatest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sync/objects": {
         parameters: {
             query?: never;
@@ -4377,6 +4397,38 @@ export interface operations {
             };
             /** @description GitHub did not answer and there is no earlier release to serve */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getBrainHubLatest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description android: BrainHub-android-*.apk (never the testkey build). ios: BrainHub-ios-*.ipa. mac: BrainHub-mac-*.zip. windows: *_x64-setup.exe. windows-msi: *.msi. linux: *.AppImage. linux-deb: *.deb. linux-rpm: *.rpm. */
+                platform: "android" | "ios" | "mac" | "windows" | "windows-msi" | "linux" | "linux-deb" | "linux-rpm";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirect to the release file, or to the releases page when it is not available */
+            302: {
+                headers: {
+                    Location?: string;
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown platform */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

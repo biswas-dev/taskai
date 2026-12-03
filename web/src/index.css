@@ -26,6 +26,14 @@
     /* Scrollbar */
     --scrollbar-thumb: rgba(34, 34, 38, 0.6);
     --scrollbar-thumb-hover: rgba(42, 42, 46, 0.8);
+
+    /* Brain Hub diagram: client, server and sync colours (text colour and soft fill of each) */
+    --bh-client: #7fb0e0; --bh-client-soft: #142132;
+    --bh-server: #6cc4a1; --bh-server-soft: #112821;
+    --bh-sync: #d4aa62; --bh-sync-soft: #2e2412;
+    /* Brain Hub art: thin line colour, device fill, always-dark screens, and muted accent colours */
+    --bh-ink: #667082; --bh-device: #181c23; --bh-screen: #0c1016; --bh-paper: #14171d;
+    --bh-neon-server: #6fb89d; --bh-neon-client: #7da6d6; --bh-neon-sync: #c9a25f; --bh-neon-coral: #c98a72; --bh-neon-pink: #c28aa3;
   }
 
   /* ── Light mode override ── */
@@ -47,6 +55,12 @@
 
     --scrollbar-thumb: rgba(0, 0, 0, 0.18);
     --scrollbar-thumb-hover: rgba(0, 0, 0, 0.30);
+
+    --bh-client: #1d5fa8; --bh-client-soft: #e3eef9;
+    --bh-server: #0f6b4d; --bh-server-soft: #e1f2ea;
+    --bh-sync: #9a5b00; --bh-sync-soft: #fbefd9;
+    --bh-ink: #8a93a3; --bh-device: #ffffff; --bh-paper: #ffffff;
+    --bh-neon-server: #4f9c82; --bh-neon-client: #5b86b8; --bh-neon-sync: #b08a43; --bh-neon-coral: #b3735b; --bh-neon-pink: #a8708e;
   }
 
   /* 300/400 accent text is made for dark backgrounds; on light ones it is below 4.5:1 (WCAG AA), so light mode
@@ -185,4 +199,73 @@ html.light .prose tbody tr:hover {
 
 html.light .prose thead {
   background: rgba(0, 0, 0, 0.02);
+}
+
+/* Brain Hub page and diagram (BrainHub.tsx, BrainHubDiagram.tsx). The drawing is SVG, so state classes live here. */
+.bh-hero-bg {
+  background-image:
+    radial-gradient(60% 55% at 50% 0%, rgb(94 106 210 / 0.22), transparent 70%),
+    linear-gradient(to right, var(--color-border-subtle) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-border-subtle) 1px, transparent 1px);
+  background-size: auto, 44px 44px, 44px 44px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+html.light .bh-hero-bg { background-image:
+    radial-gradient(60% 55% at 50% 0%, rgb(94 106 210 / 0.14), transparent 70%),
+    linear-gradient(to right, var(--color-border-subtle) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-border-subtle) 1px, transparent 1px); }
+.bh-stage {
+  background-image: radial-gradient(rgb(var(--color-text-tertiary) / 0.22) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+.bh-svg text { fill: rgb(var(--color-text-primary)); font-family: inherit; }
+.bh-svg .bh-head { font-size: 18px; font-weight: 600; }
+.bh-svg .bh-sub { font-size: 15px; fill: rgb(var(--color-text-secondary)); }
+.bh-svg .bh-lab { font-size: 16px; font-weight: 500; }
+.bh-svg .bh-band { font-size: 14px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; paint-order: stroke; stroke: rgb(var(--color-bg-primary)); stroke-width: 6px; stroke-linejoin: round; }
+.bh-svg .bh-band-client { fill: var(--bh-client); }
+.bh-svg .bh-band-server { fill: var(--bh-server); }
+.bh-svg .bh-band-sync { fill: var(--bh-sync); }
+/* The phone drawing is about 1:1 with the screen, so these sizes are close to the real pixel sizes. */
+.bh-svg.bh-narrow .bh-head { font-size: 13px; }
+.bh-svg.bh-narrow .bh-client .bh-head { font-size: 12px; }
+.bh-svg.bh-narrow .bh-sub { font-size: 12px; }
+.bh-svg.bh-narrow .bh-lab { font-size: 12px; font-weight: 600; }
+.bh-svg.bh-narrow .bh-band { font-size: 12px; letter-spacing: 0.05em; }
+.bh-node { cursor: pointer; transition: opacity 0.25s; }
+.bh-client { color: var(--bh-client); }
+.bh-server { color: var(--bh-server); }
+.bh-sync { color: var(--bh-sync); }
+.bh-node:focus-visible { outline: 2px solid rgb(var(--color-text-primary)); outline-offset: 2px; }
+.bh-node > rect { stroke-width: 1.25; transition: stroke-width 0.2s; }
+.bh-node:hover > rect { stroke-width: 1.75; }
+.bh-client > rect { fill: var(--bh-client-soft); stroke: var(--bh-client); }
+.bh-server > rect { fill: var(--bh-server-soft); stroke: var(--bh-server); }
+.bh-sync > rect { fill: var(--bh-sync-soft); stroke: var(--bh-sync); }
+.bh-chip > rect { fill: rgb(var(--color-bg-primary)); stroke: var(--bh-server); stroke-width: 1; }
+.bh-node.bh-sel > rect { stroke-width: 2.25; }
+.bh-dim { opacity: 0.22; }
+.bh-bus { fill: var(--bh-client-soft); stroke: var(--bh-client); stroke-width: 1; stroke-dasharray: 4 4; }
+.bh-link { stroke: var(--bh-client); stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 2 6; fill: none; opacity: 0.6; --flow: -16; }
+.bh-link-sync { stroke: var(--bh-sync); stroke-dasharray: 5 6; --flow: -22; }
+.bh-live .bh-link { animation: bh-flow 2.4s linear infinite; }
+.bh-live .bh-link-sync { animation-duration: 3.2s; }
+/* A box glows while a packet travels to it and while its step is shown. The key of the rect changes on each step. */
+.bh-pulse > rect { stroke-width: 2; filter: drop-shadow(0 0 3px color-mix(in srgb, currentColor 50%, transparent)); animation: bh-glow 1.4s ease-out; }
+.bh-pkt-client { fill: var(--bh-client); }
+.bh-pkt-server { fill: var(--bh-server); }
+.bh-pkt-sync { fill: var(--bh-sync); }
+.bh-pkt { stroke: rgb(var(--color-bg-base)); stroke-width: 1; filter: drop-shadow(0 0 3px color-mix(in srgb, currentColor 45%, transparent)); }
+.bh-pkt-client { color: var(--bh-client); }
+.bh-pkt-server { color: var(--bh-server); }
+.bh-pkt-sync { color: var(--bh-sync); }
+.bh-pill-client { fill: var(--bh-client-soft); stroke: var(--bh-client); }
+.bh-pill-server { fill: var(--bh-server-soft); stroke: var(--bh-server); }
+.bh-pill-sync { fill: var(--bh-sync-soft); stroke: var(--bh-sync); }
+.bh-pkt-pill { stroke-width: 1; }
+.bh-svg .bh-pkt-tag { font-size: 14px; font-weight: 500; }
+@keyframes bh-glow { 0% { stroke-width: 1.25; filter: drop-shadow(0 0 0 transparent); } 100% { stroke-width: 2; filter: drop-shadow(0 0 3px color-mix(in srgb, currentColor 50%, transparent)); } }
+@media (prefers-reduced-motion: reduce) {
+  .bh-live .bh-link, .bh-pulse > rect { animation: none; }
 }
