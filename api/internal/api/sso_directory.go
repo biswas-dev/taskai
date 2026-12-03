@@ -51,10 +51,14 @@ func (h *SSO) fetchDirectory(ctx context.Context, token string) (map[string]dire
 			} `json:"pagination"`
 			Results []directoryUser `json:"results"`
 		}
+		if resp.StatusCode != http.StatusOK {
+			resp.Body.Close()
+			return nil, fmt.Errorf("directory page %d: status %d", page, resp.StatusCode)
+		}
 		err = json.NewDecoder(io.LimitReader(resp.Body, 8<<20)).Decode(&body)
 		resp.Body.Close()
-		if resp.StatusCode != http.StatusOK || err != nil {
-			return nil, fmt.Errorf("directory page %d: status %d: %w", page, resp.StatusCode, err)
+		if err != nil {
+			return nil, fmt.Errorf("directory page %d: %w", page, err)
 		}
 		for _, u := range body.Results {
 			if u.UID != "" {

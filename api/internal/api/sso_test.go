@@ -595,3 +595,43 @@ func TestSSOReactivationRestoresHandGrantedAccess(t *testing.T) {
 		t.Fatalf("team access not restored: %q %q", team, shared)
 	}
 }
+
+func TestSSOLinkedMemberLosesCompanyAccessButKeepsAccount(t *testing.T) {
+	f := newSSOFixture(t)
+	ctx := context.Background()
+	local := insertID(t, f.ts, `INSERT INTO users (email, password_hash) VALUES ('nakul@example.com', 'x') RETURNING id`)
+	if _, err := f.ts.DB.ExecContext(ctx, f.ts.DB.Rebind(`INSERT INTO oauth_providers (user_id, provider, provider_user_id) VALUES (?, ?, 'sub-nakul')`), local, db.SSOProvider); err != nil {
+		t.Fatal(err)
+	}
+	tokenUser(t, f.login(t, member("sub-nakul", "nakul@aiagentlens.com"), nil))
+	if _, err := f.ts.DB.ExecContext(ctx, f.ts.DB.Rebind(`UPDATE project_members SET via_team = FALSE WHERE user_id = ?`), local); err != nil {
+		t.Fatal(err) // as if granted by hand
+	}
+	f.idp.users = []map[string]any{{"uid": "sub-nakul", "email": "nakul@aiagentlens.com", "is_active": false}}
+	removed, err := f.ts.DB.RemoveSSOMember(ctx, f.teamID, local)
+	if err != nil || !removed {
+		t.Fatalf("first removal: %v %v", removed, err)
+	}
+	if team, project := f.roles(t, local); team != "" || project != "" {
+		t.Fatalf("linked account kept company access: %q %q", team, project)
+	}
+	if blocked, _ := f.ts.DB.IsUserDeleted(ctx, local); blocked {
+		t.Fatal("linked local account was blocked")
+	}
+	if removed, _ := f.ts.DB.RemoveSSOMember(ctx, f.teamID, local); removed {
+		t.Fatal("repeat removal reported a change, so sockets would close every sync")
+	}
+}
+
+func TestOwnerSetRoleSurvivesSSOSync(t *testing.T) {
+	f := newSSOFixture(t)
+	ctx := context.Background()
+	gary := tokenUser(t, f.login(t, member("sub-gary", "gary@aiagentlens.com"), nil))
+	if _, err := f.ts.DB.ExecContext(ctx, f.ts.DB.Rebind(`UPDATE project_members SET role = 'viewer', via_team = FALSE WHERE project_id = ? AND user_id = ?`), f.shared, gary); err != nil {
+		t.Fatal(err) // what HandleUpdateProjectMember now stores
+	}
+	tokenUser(t, f.login(t, member("sub-gary", "gary@aiagentlens.com", "Company admins"), nil))
+	if _, project := f.roles(t, gary); project != "viewer" {
+		t.Fatalf("SSO sync overwrote a role set by the owner: %q", project)
+	}
+}

@@ -101,6 +101,9 @@ services:
       - SSO_CLIENT_SECRET=${SSO_CLIENT_SECRET:-}
       - SSO_TEAM_ID=${SSO_TEAM_ID:-0}
       - SSO_DIRECTORY_TOKEN=${SSO_DIRECTORY_TOKEN:-}
+      - SSO_EMAIL_DOMAIN=${SSO_EMAIL_DOMAIN:-aiagentlens.com}
+      - SSO_ADMIN_GROUP=${SSO_ADMIN_GROUP:-Company admins}
+      - SSO_PICTURE_ORIGIN=${SSO_PICTURE_ORIGIN:-https://hub.aiagentlens.com}
       # Backup (Google Drive)
       - BACKUP_ENCRYPTION_KEY=${BACKUP_ENCRYPTION_KEY:-}
       # APM — set APM_ENABLED=true to activate tracing.

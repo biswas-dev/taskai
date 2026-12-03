@@ -189,17 +189,24 @@ func (db *DB) RemoveSSOMember(ctx context.Context, teamID, userID int64) (bool, 
 	if provider != SSOProvider {
 		removeAccess = strings.Replace(removeAccess, " AND via_team", "", 1)
 	}
-	if _, err = tx.ExecContext(ctx, db.Rebind(removeAccess), userID, teamID, userID); err != nil {
+	projects, err := tx.ExecContext(ctx, db.Rebind(removeAccess), userID, teamID, userID)
+	if err != nil {
 		return false, fmt.Errorf("sso: remove project access: %w", err)
 	}
-	if _, err = tx.ExecContext(ctx, db.Rebind(`DELETE FROM team_members WHERE team_id = ? AND user_id = ? AND role <> 'owner'`), teamID, userID); err != nil {
+	team, err := tx.ExecContext(ctx, db.Rebind(`DELETE FROM team_members WHERE team_id = ? AND user_id = ? AND role <> 'owner'`), teamID, userID)
+	if err != nil {
 		return false, fmt.Errorf("sso: remove team membership: %w", err)
 	}
 	if _, err = tx.ExecContext(ctx, db.Rebind(`UPDATE users SET sso_disabled_at = CURRENT_TIMESTAMP
 		WHERE id = ? AND auth_provider = ? AND sso_disabled_at IS NULL`), userID, SSOProvider); err != nil {
 		return false, fmt.Errorf("sso: block account: %w", err)
 	}
-	return true, tx.Commit()
+	// A blocked account's sockets are closed on every sync, which also catches a
+	// socket that registered just after an earlier close. A linked account's
+	// sockets are closed only when it just lost access.
+	p, _ := projects.RowsAffected()
+	t, _ := team.RowsAffected()
+	return provider == SSOProvider || p+t > 0, tx.Commit()
 }
 
 // UserAvatarURL returns the stored SSO picture URL, or "" when none is set.
