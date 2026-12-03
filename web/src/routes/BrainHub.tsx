@@ -34,7 +34,7 @@ export default function BrainHub() {
         </header>
 
         <section aria-labelledby="brain-hub-download" className="mt-10 p-5 sm:p-6 rounded-xl bg-dark-bg-primary border border-dark-border-subtle">
-          <h2 id="brain-hub-download" className="text-xl font-semibold">Download the desktop app</h2>
+          <h2 id="brain-hub-download" className="text-xl font-semibold">Download the apps</h2>
           <p className="mt-2 mb-5 text-sm text-dark-text-tertiary">
             The app connects to your hub. To install the hub itself, read{' '}
             <a className={linkClass} href={`${REPO}/blob/main/docs/getting-started.md`} target="_blank" rel="noopener noreferrer">Getting started</a>.

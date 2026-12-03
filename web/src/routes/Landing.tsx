@@ -797,7 +797,7 @@ export default function Landing() {
           </div>
           <BrainHubFeatures />
           <div className="mt-10 p-5 sm:p-6 rounded-xl bg-dark-bg-primary border border-dark-border-subtle">
-            <h3 className="text-lg font-semibold mb-4">Download the desktop app</h3>
+            <h3 className="text-lg font-semibold mb-4">Download the apps</h3>
             <BrainHubDownloads />
           </div>
           <p className="mt-6 text-sm text-dark-text-secondary">
