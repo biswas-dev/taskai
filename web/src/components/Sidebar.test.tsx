@@ -24,6 +24,8 @@ vi.mock('../state/AuthContext', () => ({
 vi.mock('../lib/api', () => ({
   api: {
     getProjects: vi.fn(),
+    // Outside the company by default: no Company link.
+    getCompany: vi.fn(() => Promise.resolve(null)),
   },
 }))
 
@@ -165,6 +167,17 @@ describe('Sidebar', () => {
     })
     expect(screen.getByText('Tags')).toBeInTheDocument()
     expect(screen.getByText('Assets')).toBeInTheDocument()
+  })
+
+  it('shows the Company link only to company members', async () => {
+    mockedGetProjects.mockResolvedValue([])
+    const { unmount } = render(<Sidebar {...defaultProps} />)
+    await waitFor(() => expect(screen.getByText('Sprints')).toBeInTheDocument())
+    expect(screen.queryByRole('button', { name: 'Company' })).not.toBeInTheDocument()
+    unmount()
+    vi.mocked(api.getCompany).mockResolvedValueOnce({ name: 'AIAgentLens', domain: 'aiagentlens.com', members: [], projects: [] })
+    render(<Sidebar {...defaultProps} />)
+    expect(await screen.findByRole('button', { name: 'Company' })).toBeInTheDocument()
   })
 
   it('offers Memories in the main navigation, even before a project is chosen', async () => {

@@ -3,6 +3,8 @@ import type { components, operations } from './api.types'
 
 // Re-export types for convenience
 export type User = components['schemas']['User']
+export type Company = components['schemas']['Company']
+export type CompanyMember = components['schemas']['CompanyMember']
 export type AuthResponse = components['schemas']['AuthResponse']
 export type SignupRequest = components['schemas']['SignupRequest']
 export type LoginRequest = components['schemas']['LoginRequest']
@@ -1068,6 +1070,16 @@ class ApiClient {
 
   async getCurrentUser(): Promise<GetCurrentUserResponse> {
     return this.request<GetCurrentUserResponse>('/api/me')
+  }
+
+  /** The company from company SSO, or null for anyone outside it (404). Other failures throw. */
+  async getCompany(): Promise<Company | null> {
+    const response = await fetch(`${this.baseURL}/api/company`, {
+      headers: this.token ? { Authorization: `Bearer ${this.token}` } : {},
+    })
+    if (response.status === 404) return null
+    if (!response.ok) throw new Error(`Server error (${response.status})`)
+    return response.json() as Promise<Company>
   }
 
   async updateProfile(data: { first_name: string; last_name: string }): Promise<GetCurrentUserResponse> {

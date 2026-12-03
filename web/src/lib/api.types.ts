@@ -144,6 +144,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/company": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Company
+         * @description The company team from company SSO, its members and the projects every member can open. Company members only.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The company */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Company"];
+                    };
+                };
+                /** @description Not authenticated */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a company member, or company SSO is not set up */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me": {
         parameters: {
             query?: never;
@@ -720,7 +773,7 @@ export interface paths {
         };
         /**
          * Latest Brain Hub Download
-         * @description A stable link to the newest Brain Hub client file of one platform. It answers 302 with the file link of the newest published client-v release, so the link stays the same when file names change. When the release or the file is not available, it answers 302 to the releases page. Public. It uses the same cache as the release endpoint.
+         * @description A stable link to the newest Brain Hub client file or hub (server) file of one platform. It answers 302 with the file link of the newest published client-v release, or of the newest hub-v release for the hub-* platforms, so the link stays the same when file names or versions change. When a client release or file is not available, it answers 302 to the releases page. For a hub-* platform it answers 404 instead, so a script never saves the releases page as a program. Public. It uses the same cache as the release endpoint.
          */
         get: operations["getBrainHubLatest"];
         put?: never;
@@ -1758,6 +1811,31 @@ export interface components {
              */
             token?: string;
             user?: components["schemas"]["User"];
+        };
+        Company: {
+            name: string;
+            /** @description Company email domain */
+            domain: string;
+            members: components["schemas"]["CompanyMember"][];
+            projects: components["schemas"]["CompanyProject"][];
+        };
+        CompanyMember: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            email: string;
+            avatar_url?: string;
+            /** @enum {string} */
+            role: "owner" | "admin" | "member";
+            /** @description The account signs in through company SSO */
+            via_sso: boolean;
+            /** @enum {string} */
+            status: "active" | "not_signed_in" | "disabled";
+        };
+        CompanyProject: {
+            /** Format: int64 */
+            id: number;
+            name: string;
         };
         User: {
             /**
@@ -4413,8 +4491,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description android: BrainHub-android-*.apk (never the testkey build). ios: BrainHub-ios-*.ipa. mac: BrainHub-mac-*.zip. windows: *_x64-setup.exe. windows-msi: *.msi. linux: *.AppImage. linux-deb: *.deb. linux-rpm: *.rpm. */
-                platform: "android" | "ios" | "mac" | "windows" | "windows-msi" | "linux" | "linux-deb" | "linux-rpm";
+                /** @description hub-linux-amd64, hub-linux-arm64, hub-mac-arm64, hub-mac-amd64 and hub-windows: the hub file of the newest hub-v release (hub-windows only once a release has it). android: BrainHub-android-*.apk (never the testkey build). ios: BrainHub-ios-*.ipa. mac: BrainHub-mac-*.zip. windows: *_x64-setup.exe. windows-msi: *.msi. linux: *.AppImage. linux-deb: *.deb. linux-rpm: *.rpm. */
+                platform: "android" | "ios" | "mac" | "windows" | "windows-msi" | "linux" | "linux-deb" | "linux-rpm" | "hub-linux-amd64" | "hub-linux-arm64" | "hub-mac-arm64" | "hub-mac-amd64" | "hub-windows";
             };
             cookie?: never;
         };
@@ -4429,7 +4507,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Unknown platform */
+            /** @description Unknown platform, or a hub-* file that is not available (a script must never save the releases page as a program) */
             404: {
                 headers: {
                     [name: string]: unknown;

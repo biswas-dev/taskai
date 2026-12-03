@@ -8,6 +8,8 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strings"
+	"taskai/internal/db"
 	"time"
 
 	"go.uber.org/zap"
@@ -21,10 +23,23 @@ const SSODirectoryInterval = 5 * time.Minute
 type directoryUser struct {
 	UID      string `json:"uid"`
 	Email    string `json:"email"`
+	Name     string `json:"name"`
 	IsActive bool   `json:"is_active"`
 	Groups   []struct {
 		Name string `json:"name"`
 	} `json:"groups_obj"`
+	Attributes struct {
+		Avatar string `json:"avatar"` // the Hub picture, as the SSO picture claim sends it
+	} `json:"attributes"`
+}
+
+func (h *SSO) isAdmin(u directoryUser) bool {
+	for _, g := range u.Groups {
+		if g.Name == h.cfg.AdminGroup {
+			return true
+		}
+	}
+	return false
 }
 
 // fetchDirectory reads every user from the Authentik API with a read-only token.
@@ -99,11 +114,29 @@ func (h *SSO) SyncDirectory(ctx context.Context, token string) error {
 			}
 			continue
 		}
-		admin := false
-		for _, g := range u.Groups {
-			admin = admin || g.Name == h.cfg.AdminGroup
+		if err := h.server.db.SetSSOCompanyRole(ctx, h.cfg.TeamID, m.UserID, h.isAdmin(u)); err != nil {
+			errs = append(errs, err)
 		}
-		if err := h.server.db.SetSSOCompanyRole(ctx, h.cfg.TeamID, m.UserID, admin); err != nil {
+	}
+	// Every active company member gets an account and company access before
+	// their first sign-in, matched by subject exactly as sign-in does.
+	linked := make(map[string]bool, len(members))
+	for _, m := range members {
+		linked[m.Subject] = true
+	}
+	for _, u := range directory {
+		email, ok := h.companyEmail(u.Email)
+		if u.UID == "" || linked[u.UID] || !ok || !u.IsActive {
+			continue
+		}
+		profile := db.SSOProfile{Subject: u.UID, Email: email, Name: strings.TrimSpace(u.Name), Picture: h.safePicture(u.Attributes.Avatar), Admin: h.isAdmin(u)}
+		_, _, err := h.server.db.ResolveSSOUser(ctx, profile, h.cfg.TeamID)
+		switch {
+		case errors.Is(err, db.ErrSSOAccountDeleted):
+			// deleted in TaskAI on purpose: stays deleted
+		case errors.Is(err, db.ErrSSOEmailTaken):
+			h.server.logger.Warn("SSO member not created: a local account already uses the email", zap.String("email", email))
+		case err != nil:
 			errs = append(errs, err)
 		}
 	}

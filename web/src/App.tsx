@@ -12,6 +12,7 @@ import ForgotPassword from './routes/ForgotPassword'
 import ResetPassword from './routes/ResetPassword'
 import Dashboard from './routes/Dashboard'
 import OAuthCallback from './routes/OAuthCallback'
+import Company from './routes/Company'
 
 // Lazy-loaded route components (code-split per route)
 const Projects = lazy(() => import('./routes/Projects'))
@@ -128,6 +129,7 @@ function AppRoutes() {
           <Route path="users/:userId" element={<UserProfile />} />
           <Route path="admin" element={<Admin />} />
           <Route path="settings" element={<Settings />} />
+          <Route path="company" element={<Company />} />
           <Route path="memories" element={<Memories />} />
           <Route path="brain-hub" element={<BrainHub />} />
         </Route>
