@@ -34,7 +34,7 @@ describe('BrainHub', () => {
     expect(screen.getByRole('link', { name: 'Download for Windows' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Download for Android' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Download for iPhone and iPad' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 3, name: /Encrypted sync through TaskAI \(in progress\)/ })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 3, name: /^Encrypted sync through TaskAI$/ })).toBeInTheDocument()
   })
 
   it('has one h1, then the download, diagram, feature, connect and license sections in order', () => {

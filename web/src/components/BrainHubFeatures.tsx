@@ -26,8 +26,8 @@ const features: { icon: IconName; title: string; body: string }[] = [
   },
   {
     icon: 'cloud',
-    title: 'Encrypted sync through TaskAI (in progress)',
-    body: 'TaskAI has a storage API for encrypted objects. Brain Hub will use it to sync skills, rules and settings between your machines. TaskAI keeps only encrypted bytes and cannot read them.',
+    title: 'Encrypted sync through TaskAI',
+    body: 'TaskAI has a storage API for encrypted objects. Brain Hub uses it to sync skills, rules and settings between your machines. TaskAI keeps only encrypted bytes and cannot read them.',
   },
   {
     icon: 'tasks',
