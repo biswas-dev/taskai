@@ -10,7 +10,7 @@ describe('company SSO helpers', () => {
 
   it('keeps only in-app return paths', () => {
     expect(safeNext('/app/projects/12?tab=wiki')).toBe('/app/projects/12?tab=wiki')
-    for (const bad of ['', '//evil.example', 'https://evil.example', '/api/auth/sso', '/oauth/callback', '/\\evil', 'app']) {
+    for (const bad of ['', '//evil.example', 'https://evil.example', '/api/auth/sso', '/oauth/callback', '/\\evil', 'app', '/\t/evil.example', '/\n/evil.example', '/%09/x'.replace('%09', '\t')]) {
       expect(safeNext(bad)).toBeNull()
     }
   })

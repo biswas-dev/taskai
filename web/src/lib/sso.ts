@@ -32,8 +32,16 @@ function tabGuardWorks(): boolean {
 
 /** safeNext keeps only an in-app path, so a return can never leave TaskAI. */
 export function safeNext(raw: string | null | undefined): string | null {
-  if (!raw || !raw.startsWith('/') || raw.startsWith('//') || /[\\\r\n]/.test(raw) || raw.length > 1024) return null
+  // Control characters (tab included) are stripped by browsers, so "/\t/x" would become "//x".
+  // eslint-disable-next-line no-control-regex
+  if (!raw || !raw.startsWith('/') || raw.startsWith('//') || /[\\\u0000-\u001f\u007f]/.test(raw) || raw.length > 1024) return null
   if (raw.startsWith('/api/') || raw.startsWith('/oauth/')) return null
+  try {
+    const origin = globalThis.location?.origin ?? 'https://taskai.invalid'
+    if (new URL(raw, origin).origin !== origin) return null
+  } catch {
+    return null
+  }
   return raw
 }
 

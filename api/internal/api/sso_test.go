@@ -694,7 +694,7 @@ func TestSSOSafeNext(t *testing.T) {
 	for raw, want := range map[string]string{
 		"/app/projects/12?tab=wiki&page=484": "/app/projects/12?tab=wiki&page=484",
 		"/app":                               "/app", "": "", "//evil.example/x": "", "https://evil.example": "", "/api/auth/sso": "",
-		"/oauth/callback": "", "/\\evil.example": "", "app": "", "/a\r\nb": "",
+		"/oauth/callback": "", "/\\evil.example": "", "app": "", "/a\r\nb": "", "/\t/evil.example": "",
 	} {
 		if got := safeNext(raw); got != want {
 			t.Errorf("safeNext(%q) = %q, want %q", raw, got, want)
