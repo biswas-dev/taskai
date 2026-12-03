@@ -187,6 +187,10 @@ func (h *SSO) HandleCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	userID, email, err := h.server.db.ResolveSSOUser(ctx, profile, h.cfg.TeamID)
+	if errors.Is(err, db.ErrSSOAccountDeleted) {
+		h.fail(w, r, "Your TaskAI account was removed. Ask an admin for access.")
+		return
+	}
 	if errors.Is(err, db.ErrSSOEmailTaken) {
 		h.fail(w, r, "An account with your email already exists. Ask an admin to link it to company sign-in.")
 		return
@@ -220,15 +224,15 @@ func (h *SSO) profile(subject string, c ssoClaims) (db.SSOProfile, error) {
 // companyEmail normalizes an address and reports whether it is in the company domain.
 func (h *SSO) companyEmail(raw string) (string, bool) {
 	email := strings.ToLower(strings.TrimSpace(raw))
-	local, domain, _ := strings.Cut(email, "@")
-	return email, local != "" && domain == strings.ToLower(h.cfg.EmailDomain)
+	local, domain, found := strings.Cut(email, "@")
+	return email, found && local != "" && h.cfg.EmailDomain != "" && domain == strings.ToLower(h.cfg.EmailDomain)
 }
 
 // safePicture keeps only pictures served by the company Hub under /avatars/.
 func (h *SSO) safePicture(raw string) string {
 	u, err := url.Parse(raw)
 	origin, oerr := url.Parse(h.cfg.PictureOrigin)
-	if raw == "" || err != nil || oerr != nil || u.Scheme != "https" || u.User != nil || u.Host != origin.Host ||
+	if raw == "" || err != nil || oerr != nil || origin.Scheme != "https" || origin.Host == "" || u.Scheme != "https" || u.User != nil || u.Host != origin.Host ||
 		u.Port() != origin.Port() || !strings.HasPrefix(u.EscapedPath(), "/avatars/") || strings.Contains(u.Path, "..") {
 		return ""
 	}

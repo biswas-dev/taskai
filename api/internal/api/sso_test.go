@@ -394,9 +394,21 @@ func TestSSOLinkedOwnerIsNeverBlocked(t *testing.T) {
 	if _, err := f.ts.DB.ExecContext(context.Background(), f.ts.DB.Rebind(`INSERT INTO oauth_providers (user_id, provider, provider_user_id) VALUES (?, ?, 'sub-owner')`), f.owner, db.SSOProvider); err != nil {
 		t.Fatal(err)
 	}
-	f.idp.users = []map[string]any{{"uid": "sub-owner", "email": "anshuman@aiagentlens.com", "is_active": false}}
+	// A company project owned by another member, shared with the team.
+	gary := tokenUser(t, f.login(t, member("sub-gary", "gary@aiagentlens.com"), nil))
+	garyProject := insertID(t, f.ts, `INSERT INTO projects (owner_id, name, team_id, shared_with_team) VALUES (?, 'Gary project', ?, TRUE) RETURNING id`, gary, f.teamID)
+	if _, err := f.ts.DB.ExecContext(context.Background(), f.ts.DB.Rebind(`INSERT INTO project_members (project_id, user_id, role, granted_by, via_team) VALUES (?, ?, 'owner', ?, TRUE)`), garyProject, f.owner, gary); err != nil {
+		t.Fatal(err)
+	}
+	f.idp.users = []map[string]any{{"uid": "sub-owner", "email": "anshuman@aiagentlens.com", "is_active": false},
+		{"uid": "sub-gary", "email": "gary@aiagentlens.com", "is_active": true}}
 	if err := f.sso.SyncDirectory(context.Background(), "directory-token"); err != nil {
 		t.Fatal(err)
+	}
+	var kept int
+	_ = f.ts.DB.QueryRowContext(context.Background(), f.ts.DB.Rebind(`SELECT count(*) FROM project_members WHERE project_id = ? AND user_id = ?`), garyProject, f.owner).Scan(&kept)
+	if kept != 1 {
+		t.Fatal("owner lost access to a project another member owns")
 	}
 	token := f.ts.GenerateTestToken(t, f.owner, "owner@example.com")
 	if authStatus(f, "Bearer "+token) != http.StatusOK {
@@ -442,5 +454,32 @@ func TestSSOAccountCannotSetPassword(t *testing.T) {
 	_ = f.ts.DB.QueryRowContext(context.Background(), f.ts.DB.Rebind(`SELECT auth_provider FROM users WHERE id = ?`), id).Scan(&provider)
 	if rec.Code != http.StatusForbidden || provider != db.SSOProvider {
 		t.Fatalf("status %d, provider %q", rec.Code, provider)
+	}
+}
+
+func TestSSORefusesSoftDeletedAccount(t *testing.T) {
+	f := newSSOFixture(t)
+	id := tokenUser(t, f.login(t, member("sub-gary", "gary@aiagentlens.com"), nil))
+	if _, err := f.ts.DB.ExecContext(context.Background(), f.ts.DB.Rebind(`UPDATE users SET deleted_at = CURRENT_TIMESTAMP WHERE id = ?`), id); err != nil {
+		t.Fatal(err)
+	}
+	if loc := f.login(t, member("sub-gary", "gary.new@aiagentlens.com"), nil); !strings.Contains(loc, "oauth_error=") || !strings.Contains(loc, "removed") {
+		t.Fatalf("deleted account signed in or got the wrong message: %q", loc)
+	}
+	var users int
+	_ = f.ts.DB.QueryRowContext(context.Background(), `SELECT count(*) FROM users`).Scan(&users)
+	if users != 2 {
+		t.Fatalf("a duplicate account was created: %d users", users)
+	}
+}
+
+func TestSSOEmptyConfigRefusesEverything(t *testing.T) {
+	f := newSSOFixture(t)
+	f.sso.cfg.EmailDomain, f.sso.cfg.PictureOrigin = "", ""
+	if _, ok := f.sso.companyEmail("alice"); ok {
+		t.Error("accepted an address with no domain")
+	}
+	if f.sso.safePicture("https:///avatars/a.png") != "" {
+		t.Error("accepted a picture with no configured origin")
 	}
 }

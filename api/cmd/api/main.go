@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"net/http"
+	"net/url"
 	"net/http/pprof"
 	"os"
 	"os/signal"
@@ -430,6 +431,11 @@ func main() {
 			if sso != nil {
 				r.Get("/sso", sso.HandleStart)
 				r.Get("/sso/callback", sso.HandleCallback)
+			} else {
+				// The login page always shows the SSO button; explain instead of a 404.
+				r.Get("/sso", func(w http.ResponseWriter, r *http.Request) {
+					http.Redirect(w, r, "/login?oauth_error="+url.QueryEscape("Company sign-in is not set up on this server."), http.StatusFound)
+				})
 			}
 
 			if loginOAuthHandler != nil {

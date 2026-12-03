@@ -15,6 +15,9 @@ const SSOProvider = "aiagentlens"
 // links an account by email, because another person may own that address here.
 var ErrSSOEmailTaken = errors.New("an account with this email exists and is not linked to company SSO")
 
+// ErrSSOAccountDeleted means the linked TaskAI account was deleted here; SSO never revives it.
+var ErrSSOAccountDeleted = errors.New("the TaskAI account linked to this SSO identity was deleted")
+
 // SSOProfile is the verified identity from the company identity provider.
 type SSOProfile struct {
 	Subject string
@@ -50,11 +53,14 @@ func (db *DB) ResolveSSOUser(ctx context.Context, p SSOProfile, teamID int64) (i
 	first, last, _ := strings.Cut(strings.TrimSpace(p.Name), " ")
 	var userID int64
 	var email, provider string
-	err = tx.QueryRowContext(ctx, db.Rebind(`SELECT u.id, u.email, u.auth_provider FROM oauth_providers op
+	var deleted bool
+	err = tx.QueryRowContext(ctx, db.Rebind(`SELECT u.id, u.email, u.auth_provider, u.deleted_at IS NOT NULL FROM oauth_providers op
 		JOIN users u ON u.id = op.user_id
-		WHERE op.provider = ? AND op.provider_user_id = ? AND u.deleted_at IS NULL`),
-		SSOProvider, p.Subject).Scan(&userID, &email, &provider)
+		WHERE op.provider = ? AND op.provider_user_id = ?`),
+		SSOProvider, p.Subject).Scan(&userID, &email, &provider, &deleted)
 	switch {
+	case err == nil && deleted:
+		return 0, "", ErrSSOAccountDeleted
 	case errors.Is(err, sql.ErrNoRows):
 		var existing int64
 		err = tx.QueryRowContext(ctx, db.Rebind(`SELECT id FROM users WHERE lower(email) = lower(?)`), p.Email).Scan(&existing)
@@ -163,6 +169,14 @@ func (db *DB) RemoveSSOMember(ctx context.Context, teamID, userID int64) error {
 		return err
 	}
 	defer tx.Rollback()
+	var role string
+	err = tx.QueryRowContext(ctx, db.Rebind(`SELECT role FROM team_members WHERE team_id = ? AND user_id = ?`), teamID, userID).Scan(&role)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return fmt.Errorf("sso: owner check: %w", err)
+	}
+	if role == "owner" {
+		return nil // the company owner keeps all access; their local login is the emergency account
+	}
 	if _, err = tx.ExecContext(ctx, db.Rebind(`DELETE FROM project_members WHERE user_id = ?
 		AND project_id IN (SELECT id FROM projects WHERE team_id = ? AND owner_id <> ?)`), userID, teamID, userID); err != nil {
 		return fmt.Errorf("sso: remove project access: %w", err)
