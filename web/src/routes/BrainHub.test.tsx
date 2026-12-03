@@ -24,7 +24,8 @@ describe('BrainHub', () => {
     expect(screen.getByText(/open source under the MIT license/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'MIT license' })).toHaveAttribute('href', 'https://github.com/anchoo2kewl/llm-brain/blob/main/LICENSE')
     expect(screen.getByText('TaskAI is a proprietary service. It is not open source.')).toBeInTheDocument()
-    expect(screen.queryByText(/private/i)).toBeNull()
+    // The diagram says "private network"; the page must not say that any source code is private.
+    expect(screen.queryByText(/private (repo|repository|code|source)/i)).toBeNull()
   })
 
   it('has the downloads and the features', () => {

@@ -426,6 +426,8 @@ func main() {
 			r.Get("/public/wiki/{token}", server.HandleGetPublicWikiPage)
 			// Newest Brain Hub desktop client release, cached for 10 minutes (landing download buttons)
 			r.Get("/brain-hub/release", server.HandleBrainHubRelease)
+			// Stable download links: redirect to the newest file of one platform
+			r.Get("/brain-hub/latest/{platform}", server.HandleBrainHubLatest)
 		})
 
 		// User notification WebSocket — auth via ?token= query param

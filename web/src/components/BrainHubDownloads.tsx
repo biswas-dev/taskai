@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 const BRAIN_HUB_REPO = 'https://github.com/anchoo2kewl/llm-brain'
 const RELEASES = `${BRAIN_HUB_REPO}/releases`
-// TaskAI's API reads GitHub at most every 10 minutes, so visitors never call GitHub themselves.
+// TaskAI's API reads GitHub at most every 10 minutes, so visitors never call GitHub themselves. This call only gives the version.
 const RELEASE_API = `${import.meta.env.VITE_API_URL || ''}/api/brain-hub/release`
 
 interface BrainHubRelease {
@@ -11,23 +11,23 @@ interface BrainHubRelease {
   assets: { name: string; url: string }[]
 }
 
-type Match = (name: string) => boolean
+// Each button opens a stable TaskAI link that redirects to the newest file of one platform. The server picks the file by
+// its name (api/internal/api/brain_hub_release.go), so a change of build file names needs no change here.
+const LATEST = `${import.meta.env.VITE_API_URL || ''}/api/brain-hub/latest`
 
-// Asset names carry the version (docs/desktop-app.md in llm-brain), so the newest client-v release is read at run time.
-const downloads: { system: string; primary: Match; others: { label: string; match: Match }[] }[] = [
-  { system: 'macOS', primary: n => n.startsWith('BrainHub-mac-') && n.endsWith('.zip'), others: [] },
-  { system: 'Windows', primary: n => n.endsWith('_x64-setup.exe'), others: [{ label: '.msi', match: n => n.endsWith('.msi') }] },
+const downloads: { system: string; platform: string; others: { label: string; platform: string }[] }[] = [
+  { system: 'macOS', platform: 'mac', others: [] },
+  { system: 'Windows', platform: 'windows', others: [{ label: '.msi', platform: 'windows-msi' }] },
   {
     system: 'Linux',
-    primary: n => n.endsWith('.AppImage'),
+    platform: 'linux',
     others: [
-      { label: '.deb', match: n => n.endsWith('.deb') },
-      { label: '.rpm', match: n => n.endsWith('.rpm') },
+      { label: '.deb', platform: 'linux-deb' },
+      { label: '.rpm', platform: 'linux-rpm' },
     ],
   },
-  // Older releases also had a BrainHub-android-<version>-testkey.apk debug build. Do not offer it.
-  { system: 'Android', primary: n => n.startsWith('BrainHub-android-') && n.endsWith('.apk') && !n.includes('testkey'), others: [] },
-  { system: 'iPhone and iPad', primary: n => n.startsWith('BrainHub-ios-') && n.endsWith('.ipa'), others: [] },
+  { system: 'Android', platform: 'android', others: [] },
+  { system: 'iPhone and iPad', platform: 'ios', others: [] },
 ]
 
 const linkClass = 'text-primary-400 hover:text-primary-300 underline underline-offset-2'
@@ -65,8 +65,7 @@ export default function BrainHubDownloads() {
     }
   }, [])
 
-  // Until the release loads (or if GitHub does not answer), each button opens the release page.
-  const assetUrl = (match: Match) => release?.assets.find(a => match(a.name))?.url ?? RELEASES
+  const latestUrl = (platform: string) => `${LATEST}/${platform}`
 
   return (
     <div>
@@ -74,7 +73,7 @@ export default function BrainHubDownloads() {
         {downloads.map(d => (
           <div key={d.system} className="flex flex-col gap-2">
             <a
-              href={assetUrl(d.primary)}
+              href={latestUrl(d.platform)}
               className="inline-flex items-center justify-center px-4 py-3 text-sm font-medium text-white bg-primary-500 hover:bg-primary-600 rounded-md transition-colors"
               rel="noopener noreferrer"
             >
@@ -86,7 +85,7 @@ export default function BrainHubDownloads() {
                 {d.others.map((o, i) => (
                   <span key={o.label}>
                     {i > 0 && ', '}
-                    <a className={linkClass} href={assetUrl(o.match)} rel="noopener noreferrer">{o.label}</a>
+                    <a className={linkClass} href={latestUrl(o.platform)} rel="noopener noreferrer">{o.label}</a>
                   </span>
                 ))}
               </p>

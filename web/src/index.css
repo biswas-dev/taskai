@@ -26,6 +26,11 @@
     /* Scrollbar */
     --scrollbar-thumb: rgba(34, 34, 38, 0.6);
     --scrollbar-thumb-hover: rgba(42, 42, 46, 0.8);
+
+    /* Brain Hub diagram: client, server and sync colours (text colour and soft fill of each) */
+    --bh-client: #6db0f2; --bh-client-soft: #14293f;
+    --bh-server: #4fd1a0; --bh-server-soft: #123428;
+    --bh-sync: #f0b24d; --bh-sync-soft: #3a2a0e;
   }
 
   /* ── Light mode override ── */
@@ -47,6 +52,10 @@
 
     --scrollbar-thumb: rgba(0, 0, 0, 0.18);
     --scrollbar-thumb-hover: rgba(0, 0, 0, 0.30);
+
+    --bh-client: #1d5fa8; --bh-client-soft: #e3eef9;
+    --bh-server: #0f6b4d; --bh-server-soft: #e1f2ea;
+    --bh-sync: #9a5b00; --bh-sync-soft: #fbefd9;
   }
 
   /* 300/400 accent text is made for dark backgrounds; on light ones it is below 4.5:1 (WCAG AA), so light mode
@@ -185,4 +194,39 @@ html.light .prose tbody tr:hover {
 
 html.light .prose thead {
   background: rgba(0, 0, 0, 0.02);
+}
+
+/* Brain Hub diagram (BrainHubDiagram.tsx). The drawing is SVG, so state classes live here. */
+.bh-svg text { fill: rgb(var(--color-text-primary)); font-family: inherit; }
+.bh-svg .bh-head { font-size: 15px; font-weight: 600; }
+.bh-svg .bh-sub { font-size: 11.5px; fill: rgb(var(--color-text-secondary)); }
+.bh-svg .bh-lab { font-size: 12px; }
+.bh-svg .bh-band { font-size: 11px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; }
+.bh-svg .bh-band-client { fill: var(--bh-client); }
+.bh-svg .bh-band-server { fill: var(--bh-server); }
+.bh-svg .bh-band-sync { fill: var(--bh-sync); }
+.bh-node { cursor: pointer; transition: opacity 0.25s; }
+.bh-node:focus-visible { outline: 3px solid rgb(var(--color-text-primary)); outline-offset: 2px; }
+.bh-node rect { stroke-width: 1.5; }
+.bh-client > rect { fill: var(--bh-client-soft); stroke: var(--bh-client); }
+.bh-server > rect { fill: var(--bh-server-soft); stroke: var(--bh-server); }
+.bh-sync > rect { fill: var(--bh-sync-soft); stroke: var(--bh-sync); }
+.bh-chip > rect { fill: rgb(var(--color-bg-primary)); stroke: var(--bh-server); stroke-width: 1; }
+.bh-node.bh-sel > rect { stroke-width: 3; }
+.bh-dim { opacity: 0.22; }
+.bh-bus { fill: rgb(var(--color-bg-primary)); stroke: var(--color-border-strong); }
+.bh-link { stroke: rgb(var(--color-text-tertiary)); stroke-width: 1.5; fill: none; }
+.bh-link-sync { stroke: var(--bh-sync); stroke-dasharray: 5 4; }
+.bh-live .bh-link { stroke-dasharray: 3 7; animation: bh-flow 1.2s linear infinite; }
+.bh-live .bh-link-sync { stroke-dasharray: 5 7; animation-duration: 1.8s; }
+.bh-pulse > rect { animation: bh-pulse 0.9s ease-in-out; }
+.bh-pkt-client { fill: var(--bh-client); }
+.bh-pkt-server { fill: var(--bh-server); }
+.bh-pkt-sync { fill: var(--bh-sync); }
+.bh-pkt { stroke: rgb(var(--color-bg-base)); stroke-width: 2; }
+.bh-svg .bh-pkt-tag { font-size: 11px; font-weight: 600; paint-order: stroke; stroke: rgb(var(--color-bg-base)); stroke-width: 4px; stroke-linejoin: round; }
+@keyframes bh-flow { to { stroke-dashoffset: -20; } }
+@keyframes bh-pulse { 0%, 100% { stroke-width: 1.5; } 40% { stroke-width: 6; } }
+@media (prefers-reduced-motion: reduce) {
+  .bh-live .bh-link, .bh-pulse > rect { animation: none; }
 }

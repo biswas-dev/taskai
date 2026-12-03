@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/go-chi/chi/v5"
 	"go.uber.org/zap"
 )
 
@@ -24,7 +25,24 @@ const (
 	brainHubRetryAfter   = time.Minute // after a failed GitHub call, wait this long before the next one
 	brainHubMaxBody      = 8 << 20
 	brainHubAssetsPrefix = "https://github.com/anchoo2kewl/llm-brain/releases/download/"
+	brainHubReleasesPage = "https://github.com/anchoo2kewl/llm-brain/releases"
 )
+
+// brainHubPlatforms picks the file of each platform from the file names of a release. File names carry the
+// version, so the stable /api/brain-hub/latest/{platform} links find the file by its shape, not its full name.
+var brainHubPlatforms = map[string]func(name string) bool{
+	"mac":         func(n string) bool { return strings.HasPrefix(n, "BrainHub-mac-") && strings.HasSuffix(n, ".zip") },
+	"windows":     func(n string) bool { return strings.HasSuffix(n, "_x64-setup.exe") },
+	"windows-msi": func(n string) bool { return strings.HasSuffix(n, ".msi") },
+	"linux":       func(n string) bool { return strings.HasSuffix(n, ".AppImage") },
+	"linux-deb":   func(n string) bool { return strings.HasSuffix(n, ".deb") },
+	"linux-rpm":   func(n string) bool { return strings.HasSuffix(n, ".rpm") },
+	// Older releases also had a BrainHub-android-<version>-testkey.apk debug build. Never offer it.
+	"android": func(n string) bool {
+		return strings.HasPrefix(n, "BrainHub-android-") && strings.HasSuffix(n, ".apk") && !strings.Contains(n, "testkey")
+	},
+	"ios": func(n string) bool { return strings.HasPrefix(n, "BrainHub-ios-") && strings.HasSuffix(n, ".ipa") },
+}
 
 // BrainHubAsset is one downloadable file of a desktop client release.
 type BrainHubAsset struct {
@@ -126,4 +144,26 @@ func (s *Server) HandleBrainHubRelease(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Cache-Control", "public, max-age=600")
 	respondJSON(w, http.StatusOK, release)
+}
+
+// HandleBrainHubLatest redirects to the newest release file of one platform (GET /api/brain-hub/latest/{platform},
+// public). The link stays the same when file names change. When the release or the file is not available, it
+// redirects to the releases page. It never redirects anywhere else.
+func (s *Server) HandleBrainHubLatest(w http.ResponseWriter, r *http.Request) {
+	match, ok := brainHubPlatforms[chi.URLParam(r, "platform")]
+	if !ok {
+		respondError(w, http.StatusNotFound, "unknown platform", "not_found")
+		return
+	}
+	target := brainHubReleasesPage
+	if release := s.brainHubRelease.get(s.logger); release != nil {
+		for _, a := range release.Assets {
+			if match(a.Name) && strings.HasPrefix(a.URL, brainHubAssetsPrefix) {
+				target = a.URL
+				break
+			}
+		}
+	}
+	w.Header().Set("Cache-Control", "public, max-age=300")
+	http.Redirect(w, r, target, http.StatusFound)
 }

@@ -4,10 +4,13 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/go-chi/chi/v5"
 )
 
 func TestBrainHubRelease(t *testing.T) {
@@ -88,6 +91,105 @@ func TestBrainHubRelease(t *testing.T) {
 		fresh.HandleBrainHubRelease(rec, httptest.NewRequest(http.MethodGet, "/api/brain-hub/release", nil))
 		if rec.Code != http.StatusBadGateway {
 			t.Fatalf("status %d", rec.Code)
+		}
+	})
+}
+
+func TestBrainHubLatest(t *testing.T) {
+	dl := brainHubAssetsPrefix + "client-v0.1.17/"
+	names := []string{
+		"BrainHub-android-0.1.17-testkey.apk", // first on purpose: the matcher must skip it
+		"BrainHub-android-0.1.17.apk",
+		"BrainHub-ios-0.1.17-unsigned.ipa",
+		"BrainHub-mac-0.1.17.zip",
+		"Brain.Hub_0.1.17_x64-setup.exe",
+		"Brain.Hub_0.1.17_x64_en-US.msi",
+		"Brain.Hub_0.1.17_amd64.AppImage",
+		"Brain.Hub_0.1.17_amd64.deb",
+		"Brain.Hub-0.1.17-1.x86_64.rpm",
+	}
+	assets := []BrainHubAsset{{Name: "evil.apk", URL: "https://evil.example/BrainHub-android-evil.apk"}}
+	for _, n := range names {
+		assets = append(assets, BrainHubAsset{Name: n, URL: dl + n})
+	}
+
+	// serve calls the route through a router, as main.go does, and never reaches GitHub.
+	serve := func(ts *Server, platform string) *httptest.ResponseRecorder {
+		r := chi.NewRouter()
+		r.Get("/api/brain-hub/latest/{platform}", ts.HandleBrainHubLatest)
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/brain-hub/latest/"+platform, nil))
+		return rec
+	}
+	withRelease := func(t *testing.T, assets []BrainHubAsset) *Server {
+		ts := NewTestServer(t)
+		t.Cleanup(ts.Close)
+		ts.brainHubRelease.release = &BrainHubRelease{Tag: "client-v0.1.17", Version: "0.1.17", Assets: assets}
+		ts.brainHubRelease.fetchedAt = time.Now()
+		return ts.Server
+	}
+
+	t.Run("each platform redirects to its asset", func(t *testing.T) {
+		ts := withRelease(t, assets)
+		for platform, want := range map[string]string{
+			"android":     dl + "BrainHub-android-0.1.17.apk",
+			"ios":         dl + "BrainHub-ios-0.1.17-unsigned.ipa",
+			"mac":         dl + "BrainHub-mac-0.1.17.zip",
+			"windows":     dl + "Brain.Hub_0.1.17_x64-setup.exe",
+			"windows-msi": dl + "Brain.Hub_0.1.17_x64_en-US.msi",
+			"linux":       dl + "Brain.Hub_0.1.17_amd64.AppImage",
+			"linux-deb":   dl + "Brain.Hub_0.1.17_amd64.deb",
+			"linux-rpm":   dl + "Brain.Hub-0.1.17-1.x86_64.rpm",
+		} {
+			rec := serve(ts, platform)
+			if rec.Code != http.StatusFound || rec.Header().Get("Location") != want {
+				t.Errorf("%s: status %d, location %q, want %q", platform, rec.Code, rec.Header().Get("Location"), want)
+			}
+			if rec.Header().Get("Cache-Control") != "public, max-age=300" {
+				t.Errorf("%s: cache %q", platform, rec.Header().Get("Cache-Control"))
+			}
+		}
+	})
+
+	t.Run("never offers the testkey APK, even when it is the only APK", func(t *testing.T) {
+		ts := withRelease(t, []BrainHubAsset{{Name: names[0], URL: dl + names[0]}})
+		rec := serve(ts, "android")
+		if rec.Code != http.StatusFound || rec.Header().Get("Location") != brainHubReleasesPage {
+			t.Fatalf("status %d, location %q", rec.Code, rec.Header().Get("Location"))
+		}
+	})
+
+	t.Run("unknown platform: 404 JSON error", func(t *testing.T) {
+		ts := withRelease(t, assets)
+		rec := serve(ts, "beos")
+		if rec.Code != http.StatusNotFound || rec.Header().Get("Location") != "" || !strings.Contains(rec.Body.String(), "unknown platform") {
+			t.Fatalf("status %d, location %q, body %s", rec.Code, rec.Header().Get("Location"), rec.Body.String())
+		}
+	})
+
+	t.Run("no release (GitHub down, no cache): releases page", func(t *testing.T) {
+		ts := NewTestServer(t)
+		defer ts.Close()
+		ts.brainHubRelease.failedAt = time.Now() // no GitHub call, no cached release
+		rec := serve(ts.Server, "mac")
+		if rec.Code != http.StatusFound || rec.Header().Get("Location") != brainHubReleasesPage {
+			t.Fatalf("status %d, location %q", rec.Code, rec.Header().Get("Location"))
+		}
+	})
+
+	t.Run("no matching asset: releases page", func(t *testing.T) {
+		ts := withRelease(t, []BrainHubAsset{{Name: "BrainHub-mac-0.1.17.zip", URL: dl + "BrainHub-mac-0.1.17.zip"}})
+		rec := serve(ts, "linux")
+		if rec.Code != http.StatusFound || rec.Header().Get("Location") != brainHubReleasesPage {
+			t.Fatalf("status %d, location %q", rec.Code, rec.Header().Get("Location"))
+		}
+	})
+
+	t.Run("an asset outside the repository releases is never a target", func(t *testing.T) {
+		ts := withRelease(t, []BrainHubAsset{{Name: "BrainHub-mac-0.1.17.zip", URL: "https://evil.example/BrainHub-mac-0.1.17.zip"}})
+		rec := serve(ts, "mac")
+		if rec.Header().Get("Location") != brainHubReleasesPage {
+			t.Fatalf("location %q", rec.Header().Get("Location"))
 		}
 	})
 }

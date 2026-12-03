@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
+import BrainHubDiagram from '../components/BrainHubDiagram'
 import BrainHubDownloads from '../components/BrainHubDownloads'
 import BrainHubFeatures from '../components/BrainHubFeatures'
 
@@ -40,6 +41,11 @@ export default function BrainHub() {
             <a className={linkClass} href={`${REPO}/blob/main/docs/getting-started.md`} target="_blank" rel="noopener noreferrer">Getting started</a>.
           </p>
           <BrainHubDownloads />
+        </section>
+
+        <section aria-labelledby="brain-hub-how" className="mt-12">
+          <h2 id="brain-hub-how" className="text-2xl font-semibold mb-4">How the server and the apps fit together</h2>
+          <BrainHubDiagram />
         </section>
 
         <section aria-labelledby="brain-hub-why" className="mt-12">
