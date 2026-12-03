@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import Icon from './BrainHubIcons'
 import type { IconName } from './BrainHubIcons'
-import { BRAIN_HUB_REPO, RELEASES } from './brainHubRelease'
+import { BRAIN_HUB_REPO, LATEST } from './brainHubRelease'
 
 const ring = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500'
-const HUB_RELEASES = `${RELEASES}?q=hub-v`
+const hubFile = (platform: string) => `${LATEST}/${platform}`
 
 interface Os {
   id: string
@@ -14,6 +14,7 @@ interface Os {
   ok: boolean
   lines: string[]
   after: string
+  keep?: string[]
   link?: { href: string; label: string }
 }
 
@@ -41,28 +42,43 @@ const OSES: Os[] = [
     status: 'One file. The server starts on Linux x86_64.',
     ok: true,
     lines: [
-      '# 1. Download hub-linux-amd64 from the newest hub release',
-      'chmod +x hub-linux-amd64',
-      './hub-linux-amd64 serve',
+      '# run these in your home folder',
+      'curl -fL -o hub.part https://taskai.cc/api/brain-hub/latest/hub-linux-amd64 \\',
+      '  && chmod +x hub.part && mv hub.part hub',
+      '# on an ARM computer, use hub-linux-arm64 instead',
+      './hub serve',
     ],
-    after: 'Open http://127.0.0.1:8787. The Linux file has no launchd jobs: keep it running with systemd or tmux.',
-    link: { href: HUB_RELEASES, label: 'Hub releases' },
+    after: 'Open http://127.0.0.1:8787. To keep it running after you log out, press Ctrl+C to stop the test run, then add a user service. The unit below ran on Linux x86_64.',
+    keep: [
+      'mkdir -p ~/.config/systemd/user',
+      "cat > ~/.config/systemd/user/hub.service <<'EOF'",
+      '[Service]',
+      'ExecStart=%h/hub serve',
+      'Restart=on-failure',
+      '[Install]',
+      'WantedBy=default.target',
+      'EOF',
+      'systemctl --user enable --now hub',
+      'loginctl enable-linger $USER',
+    ],
+    link: { href: hubFile('hub-linux-amd64'), label: 'Download' },
   },
   {
     id: 'windows',
     name: 'Windows',
     icon: 'windows',
-    status: 'The hub does not run on Windows yet.',
+    status: 'Runs natively, no WSL. Tested on Windows 11. The file comes with the next hub release.',
     ok: false,
     lines: [
-      '# Run the hub on a Mac or a Linux machine.',
-      '# Then connect the Windows app to it.',
+      '# Windows 10 1809 or newer. Terminals use ConPTY.',
+      '# When the file is released it will be hub-windows-amd64.exe:',
+      '.\\hub-windows-amd64.exe serve',
     ],
-    after: 'The Windows desktop app works today. Only the hub needs a Windows port.',
+    after: 'Until then, run the hub on a Mac or a Linux machine and connect the Windows app to it.',
   },
 ]
 
-function CopyButton({ text }: { text: string }) {
+function CopyButton({ text, label = 'Copy' }: { text: string; label?: string }) {
   const [done, setDone] = useState(false)
   const timer = useRef<number>()
   useEffect(() => () => window.clearTimeout(timer.current), [])
@@ -80,7 +96,7 @@ function CopyButton({ text }: { text: string }) {
       onClick={copy}
       className={`inline-flex min-h-[44px] items-center rounded-lg border border-dark-border-strong px-3 text-sm text-dark-text-secondary transition-colors hover:border-primary-500 hover:text-dark-text-primary ${ring}`}
     >
-      <span aria-live="polite">{done ? 'Copied' : 'Copy'}</span>
+      <span aria-live="polite">{done ? 'Copied' : label}</span>
     </button>
   )
 }
@@ -153,6 +169,17 @@ export default function BrainHubServer() {
             <code>{code}</code>
           </pre>
           <p className="mt-4 text-base text-dark-text-secondary">{os.after}</p>
+          {os.keep && (
+            <div className="mt-3 flex items-center justify-between gap-3">
+              <p className="text-sm font-medium uppercase tracking-[0.14em] text-dark-text-tertiary">Keep it running</p>
+              <CopyButton key={`${os.id}-keep`} text={os.keep.join('\n')} label="Copy service setup" />
+            </div>
+          )}
+          {os.keep && (
+            <pre className="mt-2 whitespace-pre-wrap break-all rounded-2xl border border-dark-border-subtle bg-dark-bg-primary p-4 font-mono text-sm leading-7 text-dark-text-secondary" tabIndex={0}>
+              <code>{os.keep.join('\n')}</code>
+            </pre>
+          )}
           <p className="mt-3 text-sm text-dark-text-tertiary">
             Code and docs:{' '}
             <a className="text-primary-400 underline underline-offset-2 hover:text-primary-300" href={`${BRAIN_HUB_REPO}/blob/main/docs/getting-started.md`} target="_blank" rel="noopener noreferrer">Getting started on GitHub</a>
