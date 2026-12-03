@@ -20,11 +20,9 @@ export function AskArt() {
       <Browser x={232} y={124} s={0.78} />
       {ASKS.map((a, i) => (
         <g key={a.cx} className="bh-pop" style={pop(i)}>
-          <path fill="var(--bh-neon-client)" d={`M${a.dev - 9} 54 L${a.dev - 2} 70 L${a.dev + 8} 54 Z`} />
-          <path fill="none" stroke="var(--bh-ink)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" d={`M${a.dev - 9} 55 L${a.dev - 2} 70 L${a.dev + 8} 55`} />
-          <rect x={a.cx - 52} y="18" width="104" height="38" rx="13" fill="var(--bh-neon-client)" stroke="var(--bh-ink)" strokeWidth="2.5" />
-          <path fill="var(--bh-neon-client)" d={`M${a.dev - 8} 52 H${a.dev + 7} V57 H${a.dev - 8} Z`} />
-          <text className="bh-story-text" x={a.cx} y="42" textAnchor="middle">{a.text}</text>
+          <path className="bh-trail" d={`M${a.dev} 50 V${[74, 126, 120][i]}`} />
+          <rect className="bh-ask" x={a.cx - 51} y="20" width="102" height="30" rx="6" />
+          <text className="bh-story-text" x={a.cx} y="40" textAnchor="middle">{a.text}</text>
         </g>
       ))}
     </svg>
@@ -32,7 +30,7 @@ export function AskArt() {
 }
 
 // 2. Run: one hub, three agents in a terminal.
-const BADGES = [{ x: 34, w: 120, name: 'Claude Code', dot: 'var(--bh-neon-coral)' }, { x: 162, w: 78, name: 'Codex', dot: 'var(--bh-neon-server)' }, { x: 248, w: 88, name: 'Gemini', dot: 'var(--bh-neon-client)' }]
+const BADGES = [{ x: 34, w: 116, name: 'Claude Code', dot: 'var(--bh-neon-coral)' }, { x: 162, w: 76, name: 'Codex', dot: 'var(--bh-neon-server)' }, { x: 248, w: 84, name: 'Gemini', dot: 'var(--bh-neon-client)' }]
 export function RunArt({ animate }: Props) {
   return (
     <svg viewBox="0 0 360 240" aria-hidden="true" focusable="false" className="block h-auto w-full">
@@ -41,11 +39,11 @@ export function RunArt({ animate }: Props) {
       </Laptop>
       {BADGES.map((b, i) => (
         <g key={b.name}>
-          <path className="bh-trail" d={`M${b.x + b.w / 2} 40 V86`} />
+          <path className="bh-trail" d={`M${b.x + b.w / 2} 38 V60`} />
           <g className={animate ? 'bh-badge-pulse' : undefined} style={{ animationDelay: `${i * 0.6}s` }}>
-            <rect className="bh-pill" x={b.x} y={8} width={b.w} height="32" rx="16" />
-            <circle cx={b.x + 17} cy="24" r="6" fill={b.dot} />
-            <text className="bh-chip-label" x={b.x + 30} y="29">{b.name}</text>
+            <rect className="bh-pill" x={b.x} y={10} width={b.w} height="28" rx="6" />
+            <circle cx={b.x + 15} cy="24" r="4" fill={b.dot} />
+            <text className="bh-chip-label" x={b.x + 26} y="29">{b.name}</text>
           </g>
         </g>
       ))}
@@ -56,8 +54,8 @@ export function RunArt({ animate }: Props) {
 // 3. Share: three machines, three stickers that fly between them.
 const FLY: { id: GlyphId; tone: string; rest: [number, number]; path: string; begin: string }[] = [
   { id: 'memory', tone: 'var(--bh-neon-client)', rest: [124, 96], path: 'M70 128 Q125 18 180 128 Q125 70 70 128', begin: '0s' },
-  { id: 'skills', tone: 'var(--bh-neon-coral)', rest: [236, 96], path: 'M180 128 Q235 18 290 128 Q235 70 180 128', begin: '-1.8s' },
-  { id: 'rules', tone: 'var(--bh-neon-pink)', rest: [180, 62], path: 'M290 128 Q180 -34 70 128 Q180 52 290 128', begin: '-3.6s' },
+  { id: 'skills', tone: 'var(--bh-neon-coral)', rest: [236, 96], path: 'M180 128 Q235 18 290 128 Q235 70 180 128', begin: '-2.4s' },
+  { id: 'rules', tone: 'var(--bh-neon-pink)', rest: [180, 62], path: 'M290 128 Q180 -34 70 128 Q180 52 290 128', begin: '-4.8s' },
 ]
 const LINKS = ['M70 134 Q125 38 180 134', 'M180 134 Q235 38 290 134']
 export function ShareArt({ animate }: Props) {
@@ -69,7 +67,7 @@ export function ShareArt({ animate }: Props) {
       <Server x={238} y={162} s={0.7} />
       {FLY.map(f => (
         <g key={f.id} className="bh-glyph" style={{ ['--t' as string]: f.tone }}>
-          {animate && <animateMotion dur="5.4s" begin={f.begin} repeatCount="indefinite" path={f.path} />}
+          {animate && <animateMotion dur="7.2s" begin={f.begin} repeatCount="indefinite" path={f.path} />}
           <g transform={animate ? 'translate(-29 -29) scale(0.6)' : `translate(${f.rest[0] - 29} ${f.rest[1] - 29}) scale(0.6)`}>
             <GlyphShape id={f.id} />
           </g>
@@ -86,22 +84,22 @@ export function MoveArt({ animate }: Props) {
   return (
     <svg viewBox="0 0 360 240" aria-hidden="true" focusable="false" className="block h-auto w-full">
       <path className="bh-trail" d={HOP} />
-      <rect x="6" y="94" width="156" height="112" rx="18" fill="none" stroke="var(--bh-neon-server)" strokeWidth="3" opacity={animate ? 1 : 0.15}>
-        {animate && <animate attributeName="opacity" values="1;0.12;0.12;0.12;1" keyTimes={TIMES} dur="5s" repeatCount="indefinite" />}
+      <rect className="bh-frame" x="6" y="94" width="156" height="112" rx="8" opacity={animate ? 1 : 0.15}>
+        {animate && <animate attributeName="opacity" values="1;0.12;0.12;0.12;1" keyTimes={TIMES} dur="6.5s" repeatCount="indefinite" />}
       </rect>
-      <rect x="200" y="94" width="156" height="112" rx="18" fill="none" stroke="var(--bh-neon-server)" strokeWidth="3" opacity={animate ? 0.12 : 0.9}>
-        {animate && <animate attributeName="opacity" values="0.12;0.12;1;1;0.12" keyTimes={TIMES} dur="5s" repeatCount="indefinite" />}
+      <rect className="bh-frame" x="200" y="94" width="156" height="112" rx="8" opacity={animate ? 0.12 : 0.9}>
+        {animate && <animate attributeName="opacity" values="0.12;0.12;1;1;0.12" keyTimes={TIMES} dur="6.5s" repeatCount="indefinite" />}
       </rect>
       <Laptop x={16} y={106} s={0.85} />
-      <text className="bh-art-name" x="84" y="228" fontSize="16" textAnchor="middle" style={{ fontSize: 16 }}>Laptop</text>
+      <text className="bh-art-name" x="84" y="228" textAnchor="middle" style={{ fontSize: 15 }}>Laptop</text>
       <Desktop x={214} y={104} s={0.9} />
-      <text className="bh-art-name" x="278" y="228" textAnchor="middle" style={{ fontSize: 16 }}>Desktop</text>
+      <text className="bh-art-name" x="278" y="228" textAnchor="middle" style={{ fontSize: 15 }}>Desktop</text>
       <g>
-        {animate && <animateMotion dur="5s" repeatCount="indefinite" path={HOP} keyTimes={TIMES} keyPoints="0;0;1;1;0" calcMode="linear" />}
+        {animate && <animateMotion dur="6.5s" repeatCount="indefinite" path={HOP} keyTimes={TIMES} keyPoints="0;0;1;1;0" calcMode="linear" />}
         <g transform={animate ? undefined : 'translate(182 40)'}>
-          <rect className="bh-pill" x="-46" y="-16" width="92" height="32" rx="16" style={{ stroke: 'var(--bh-neon-sync)', strokeWidth: 3 }} />
-          <circle cx="-28" cy="0" r="6" fill="var(--bh-neon-sync)" />
-          <text className="bh-chip-label" x="-17" y="5">Session</text>
+          <rect className="bh-pill" x="-44" y="-14" width="88" height="28" rx="6" style={{ stroke: 'var(--bh-neon-sync)' }} />
+          <circle cx="-28" cy="0" r="4" fill="var(--bh-neon-sync)" />
+          <text className="bh-chip-label" x="-18" y="5">Session</text>
         </g>
       </g>
     </svg>

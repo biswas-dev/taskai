@@ -18,11 +18,13 @@ function StoryCard({ id, n, caption, tone }: { id: StoryId; n: number; caption: 
   const Art = ART[id]
   return (
     <li ref={ref} data-armed={armed} data-seen={seen} data-step={id} className="bh-card list-none">
-      <div className="relative rounded-[28px] border-[3px] border-[var(--bh-ink)] bg-[var(--bh-paper)] p-3 shadow-[7px_7px_0_var(--bh-shade)] sm:p-4">
-        <span aria-hidden="true" className="absolute -left-3 -top-4 z-10 flex h-12 w-12 -rotate-6 items-center justify-center rounded-full border-[3px] border-[var(--bh-ink)] text-xl font-black text-[#0a0d12] shadow-[3px_3px_0_var(--bh-shade)]" style={{ background: tone }}>{n}</span>
+      <div className="rounded-xl border border-dark-border-medium bg-gradient-to-b from-dark-bg-secondary to-dark-bg-primary p-3 sm:p-4">
         <Art animate={seen && !reduce} />
       </div>
-      <h3 className="mt-4 text-xl font-extrabold leading-snug tracking-tight sm:text-2xl">{caption}</h3>
+      <div className="mt-4 flex items-start gap-3">
+        <span aria-hidden="true" className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border text-sm font-medium tabular-nums" style={{ color: tone, borderColor: `color-mix(in srgb, ${tone} 55%, transparent)` }}>{n}</span>
+        <h3 className="text-lg font-semibold leading-snug tracking-tight sm:text-xl">{caption}</h3>
+      </div>
     </li>
   )
 }

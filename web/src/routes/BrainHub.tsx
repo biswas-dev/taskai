@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { ArtDefs } from '../components/BrainHubArt'
 import BrainHubConnect from '../components/BrainHubConnect'
 import BrainHubDiagram from '../components/BrainHubDiagram'
 import BrainHubDownloads from '../components/BrainHubDownloads'
@@ -20,8 +21,8 @@ const shell = 'max-w-6xl mx-auto px-4 sm:px-6'
 function Heading({ id, eyebrow, children, sub }: { id: string; eyebrow: string; children: ReactNode; sub?: string }) {
   return (
     <div className="mb-8 md:mb-10">
-      <p className="inline-block -rotate-1 rounded-md border-2 border-[var(--bh-ink)] bg-[var(--bh-neon-sync)] px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-widest text-[#1b1204]">{eyebrow}</p>
-      <h2 id={id} className="mt-3 text-3xl font-black tracking-tight sm:text-4xl md:text-5xl">{children}</h2>
+      <p className="text-xs font-medium uppercase tracking-[0.16em] text-primary-400">{eyebrow}</p>
+      <h2 id={id} className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl md:text-5xl">{children}</h2>
       {sub && <p className="mt-3 max-w-2xl text-lg text-dark-text-secondary">{sub}</p>}
     </div>
   )
@@ -33,6 +34,7 @@ export default function BrainHub() {
 
   return (
     <div className={inApp ? 'text-dark-text-primary' : 'min-h-screen bg-dark-bg-base text-dark-text-primary'}>
+      <ArtDefs />
       {!inApp && (
         <nav className="sticky top-0 z-20 border-b border-dark-border-subtle bg-dark-bg-base/85 backdrop-blur">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
@@ -54,7 +56,7 @@ export default function BrainHub() {
             <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)] lg:gap-10">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-2 rounded-full border-2 border-[var(--bh-ink)] bg-dark-bg-primary px-3 py-1 text-sm font-bold">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-dark-border-strong bg-dark-bg-primary px-3 py-1 text-sm font-medium">
                     Brain Hub <span aria-hidden="true">·</span> add-on for TaskAI
                   </span>
                   {release && (
@@ -64,18 +66,18 @@ export default function BrainHub() {
                     </span>
                   )}
                 </div>
-                <h1 className="mt-6 text-[2.5rem] font-black leading-[1] tracking-[-0.04em] sm:text-6xl lg:text-[3.5rem] xl:text-[4rem]">
+                <h1 className="mt-6 text-[2.5rem] font-semibold leading-[1.05] tracking-[-0.02em] sm:text-6xl lg:text-[3.5rem] xl:text-[4rem]">
                   <span className="block">Your agents live</span>{' '}
-                  <span className="block whitespace-nowrap text-[var(--bh-server)] underline decoration-[0.08em] underline-offset-[0.14em]">on your computers.</span>{' '}
+                  <span className="block whitespace-nowrap text-[var(--bh-server)]">on your computers.</span>{' '}
                   <span className="mt-2 block">Your phone is</span>{' '}
-                  <span className="block whitespace-nowrap text-[var(--bh-client)] underline decoration-[0.08em] underline-offset-[0.14em]">just a window.</span>
+                  <span className="block whitespace-nowrap text-[var(--bh-client)]">just a window.</span>
                 </h1>
                 <p className="mt-6 max-w-xl text-lg leading-relaxed text-dark-text-secondary md:text-xl">
                   Brain Hub runs Claude Code, Codex and Gemini on machines you own. The apps just show them.
                 </p>
-                <ul aria-label="Agents it runs" className="mt-5 flex flex-wrap gap-2.5">
+                <ul aria-label="Agents it runs" className="mt-5 flex flex-wrap gap-2">
                   {AGENTS.map(a => (
-                    <li key={a.name} className="inline-flex min-h-[44px] items-center gap-2 rounded-full border-[3px] border-[var(--bh-ink)] bg-dark-bg-primary px-4 text-sm font-bold shadow-[3px_3px_0_var(--bh-shade)]">
+                    <li key={a.name} className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-dark-border-medium bg-dark-bg-primary px-3 text-sm font-medium">
                       <span aria-hidden="true" className="h-3 w-3 rounded-full" style={{ background: a.dot }} />
                       {a.name}
                     </li>
@@ -85,9 +87,9 @@ export default function BrainHub() {
               <BrainHubHeroArt />
             </div>
 
-            <section aria-labelledby="brain-hub-download" className="mt-8 rounded-[28px] border-[3px] border-[var(--bh-ink)] bg-dark-bg-secondary/80 p-4 shadow-[7px_7px_0_var(--bh-shade)] backdrop-blur sm:p-5">
+            <section aria-labelledby="brain-hub-download" className="mt-8 rounded-2xl border border-dark-border-medium bg-dark-bg-secondary/80 p-4 backdrop-blur sm:p-5">
               <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-                <h2 id="brain-hub-download" className="text-xl font-extrabold">Download the apps</h2>
+                <h2 id="brain-hub-download" className="text-xl font-semibold">Download the apps</h2>
                 <p className="text-sm text-dark-text-tertiary">
                   The app connects to your hub. To install the hub itself, read{' '}
                   <a className={linkClass} href={`${REPO}/blob/main/docs/getting-started.md`} target="_blank" rel="noopener noreferrer">Getting started</a>.
@@ -123,8 +125,8 @@ export default function BrainHub() {
         </section>
 
         <section aria-labelledby="brain-hub-license" className={`${shell} mt-16 pb-16 md:mt-24 md:pb-24`}>
-          <div className="rounded-2xl border-2 border-dark-border-strong bg-dark-bg-primary p-5 sm:p-6">
-            <h2 id="brain-hub-license" className="text-xl font-extrabold">License</h2>
+          <div className="rounded-2xl border border-dark-border-medium bg-dark-bg-primary p-5 sm:p-6">
+            <h2 id="brain-hub-license" className="text-xl font-semibold">License</h2>
             <p className="mt-2 text-dark-text-secondary leading-relaxed">
               Brain Hub (llm-brain) is open source under the MIT license. Read the{' '}
               <a className={linkClass} href={REPO} target="_blank" rel="noopener noreferrer">source code</a> and the{' '}

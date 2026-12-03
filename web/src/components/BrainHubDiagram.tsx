@@ -166,7 +166,7 @@ export default function BrainHubDiagram() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-5 lg:gap-6 items-start">
-        <div ref={stageRef} className={`${cardClass} bh-stage p-3 sm:p-4 shadow-linear`}>
+        <div ref={stageRef} className={`${cardClass} bh-stage p-3 sm:p-4`}>
           <div className="flex flex-wrap items-center gap-2 mb-3">
             <button type="button" onClick={play} className={`${buttonClass} ${auto ? idle : 'bg-primary-600 hover:bg-primary-700 text-white border-transparent'}`}>
               {auto ? 'Stop' : lastStep ? 'Play again' : 'Play'}
@@ -205,7 +205,7 @@ export default function BrainHubDiagram() {
               const Device = DEVICES[c.device]
               return (
                 <g key={c.id} {...nodeProps(c.id, 'clients', 'client')}>
-                  <rect key={rectKey(c.id)} x={r.x} y={r.y} width={r.w} height={r.h} rx="14" />
+                  <rect key={rectKey(c.id)} x={r.x} y={r.y} width={r.w} height={r.h} rx="8" />
                   <Device detail={false} className="bh-mini" x={cx - (dw * k) / 2} y={r.y + ci.devY} s={k} />
                   {ci.brand > 0 && c.icons.map((name, j) => <Icon key={name} name={name} className="bh-ico" x={r.x + r.w - 10 - (c.icons.length - j) * (ci.brand + 3) + 3} y={r.y + 9} width={ci.brand} height={ci.brand} />)}
                   <text className="bh-head" x={cx} y={r.y + ci.l1} textAnchor="middle">{c.l1}</text>
@@ -221,7 +221,7 @@ export default function BrainHubDiagram() {
               return (
                 <g key={h.id}>
                   <g {...nodeProps(h.id, 'hubs', 'server')}>
-                    <rect key={rectKey(h.id)} x={r.x} y={r.y} width={r.w} height={r.h} rx="14" />
+                    <rect key={rectKey(h.id)} x={r.x} y={r.y} width={r.w} height={r.h} rx="8" />
                     <Machine device={h.device} x={r.x + hi.x} y={r.y + hi.y} w={hi.w} />
                     <text className="bh-head" x={r.x + hi.textX} y={r.y + hi.textY}>{h.label}</text>
                   </g>
@@ -232,7 +232,7 @@ export default function BrainHubDiagram() {
                     const label = L.chipText === 'label' ? c.label : c.short
                     return (
                       <g key={key} {...nodeProps(key, c.id, 'server', 'bh-chip')}>
-                        <rect key={rectKey(key)} x={cr.x} y={cr.y} width={cr.w} height={cr.h} rx="8" />
+                        <rect key={rectKey(key)} x={cr.x} y={cr.y} width={cr.w} height={cr.h} rx="5" />
                         <text className="bh-lab" x={cx} y={cr.y + cr.h / 2 + 5} textAnchor="middle">{label}</text>
                       </g>
                     )
@@ -243,7 +243,7 @@ export default function BrainHubDiagram() {
 
             {L.syncBand && <text className="bh-band bh-band-sync" x={L.syncBand[0]} y={L.syncBand[1]}>Sync store</text>}
             <g {...nodeProps('taskai', 'taskai', 'sync')}>
-              <rect key={rectKey('taskai')} x={L.taskai.x} y={L.taskai.y} width={L.taskai.w} height={L.taskai.h} rx="14" />
+              <rect key={rectKey('taskai')} x={L.taskai.x} y={L.taskai.y} width={L.taskai.w} height={L.taskai.h} rx="8" />
               <DEVICES.cloud label="" className="bh-mini" x={L.taskai.x + (phone ? 10 : 28)} y={L.taskai.y + (L.taskai.h - SIZE.cloud[1] * cloudK) / 2} s={cloudK} />
               <text className="bh-head" x={L.taskai.x + (phone ? 84 : L.taskai.w / 2)} y={L.taskai.y + L.taskai.h / 2 - 3} textAnchor={phone ? 'start' : 'middle'}>TaskAI</text>
               <text className="bh-sub" x={L.taskai.x + (phone ? 84 : L.taskai.w / 2)} y={L.taskai.y + L.taskai.h / 2 + 15} textAnchor={phone ? 'start' : 'middle'}>encrypted sync store (not a hub)</text>
@@ -257,7 +257,7 @@ export default function BrainHubDiagram() {
           <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm text-dark-text-secondary" aria-label="Colour key" role="group">
             {LEGEND.map(l => (
               <span key={l.kind} className="flex items-center gap-2">
-                <i className={`flex h-9 w-9 items-center justify-center rounded-lg border-2 ${legendClass[l.kind]}`}><DeviceIcon kind={l.device} height={l.device === 'phone' ? 26 : 20} /></i>
+                <i className={`flex h-9 w-9 items-center justify-center rounded-lg border ${legendClass[l.kind]}`}><DeviceIcon kind={l.device} height={l.device === 'phone' ? 26 : 20} /></i>
                 {l.label}
               </span>
             ))}

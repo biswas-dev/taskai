@@ -23,7 +23,7 @@ export default function BrainHubPacket({ step, active, runId, reduce, width, onD
     const lengths = [0]
     for (let i = 1; i < path.length; i++) lengths.push(lengths[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]))
     const total = lengths[lengths.length - 1]
-    const duration = reduce ? 150 : Math.max(900, total * 4.2)
+    const duration = reduce ? 150 : Math.max(1200, total * 5.6)
     const pointAt = (d: number): Point => {
       for (let i = 1; i < path.length; i++) {
         if (d <= lengths[i]) {
@@ -68,13 +68,13 @@ export default function BrainHubPacket({ step, active, runId, reduce, width, onD
   return (
     <g aria-hidden="true" data-testid="packet">
       {frame.trail.map((t, i) => (
-        <circle key={i} cx={t[0]} cy={t[1]} r={7 - i * 1.2} className={`bh-pkt-${kind}`} opacity={0.5 - i * 0.11} />
+        <circle key={i} cx={t[0]} cy={t[1]} r={3.6 - i * 0.6} className={`bh-pkt-${kind}`} opacity={0.4 - i * 0.1} />
       ))}
-      <circle cx={x} cy={y} r="15" className={`bh-pkt-${kind}`} opacity="0.25" />
-      <circle cx={x} cy={y} r="8" className={`bh-pkt bh-pkt-${kind}`} />
+      <circle cx={x} cy={y} r="9" className={`bh-pkt-${kind}`} opacity="0.18" />
+      <circle cx={x} cy={y} r="5" className={`bh-pkt bh-pkt-${kind}`} />
       {tag && (
         <>
-          <rect className={`bh-pkt-pill bh-pill-${kind}`} x={pillX} y={ty - 17} width={pillW} height="25" rx="12.5" />
+          <rect className={`bh-pkt-pill bh-pill-${kind}`} x={pillX} y={ty - 17} width={pillW} height="24" rx="5" />
           <text className="bh-pkt-tag" x={pillX + pillW / 2} y={ty} textAnchor="middle">{tag}</text>
         </>
       )}

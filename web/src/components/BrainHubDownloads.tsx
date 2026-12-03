@@ -37,7 +37,6 @@ export default function BrainHubDownloads({ showVersion = true }: { showVersion?
             <p className="mt-3 mb-3 flex-1 text-xs leading-relaxed text-dark-text-tertiary">{d.note ?? NOTES[d.platform]}</p>
             {d.others.length > 0 && (
               <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-dark-text-tertiary">
-                <span>Also:</span>
                 {d.others.map(o => (
                   <a
                     key={o.label}
@@ -53,10 +52,11 @@ export default function BrainHubDownloads({ showVersion = true }: { showVersion?
             <a
               href={latestUrl(d.platform)}
               rel="noopener noreferrer"
-              className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-700 ${ring}`}
+              title={`Download for ${d.system}`}
+              className={`inline-flex min-h-[44px] items-center justify-center rounded-lg bg-primary-600 px-4 py-2.5 text-white transition-colors hover:bg-primary-700 ${ring}`}
             >
-              <Icon name="download" className="h-4 w-4" />
-              <span>Download<span className="sr-only"> for {d.system}</span></span>
+              <Icon name="download" className="h-5 w-5" />
+              <span className="sr-only">Download for {d.system}</span>
             </a>
           </li>
         ))}

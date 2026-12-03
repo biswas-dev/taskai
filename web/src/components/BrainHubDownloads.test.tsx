@@ -112,4 +112,17 @@ describe('BrainHubDownloads', () => {
     expect(container.querySelectorAll('li svg[aria-hidden="true"]').length).toBeGreaterThanOrEqual(10)
     for (const hint of ['.zip', '.exe', 'AppImage', '.apk', '.ipa']) expect(screen.getByText(hint)).toBeInTheDocument()
   })
+
+  it('shows only an icon on each download button, with the name for screen readers', () => {
+    vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise(() => {})))
+    const { container } = render(<BrainHubDownloads />)
+    for (const system of ['macOS', 'Windows', 'Linux', 'Android', 'iPhone and iPad']) {
+      const link = screen.getByRole('link', { name: `Download for ${system}` })
+      expect(link.querySelector('svg[aria-hidden="true"]')).not.toBeNull()
+      expect(link.querySelector('.sr-only')).toHaveTextContent(`Download for ${system}`)
+      expect(link).toHaveAttribute('title', `Download for ${system}`)
+    }
+    expect(Array.from(container.querySelectorAll('li > a')).map(a => a.textContent)).toEqual(Array.from(container.querySelectorAll('li > a')).map(a => a.querySelector('.sr-only')?.textContent))
+    expect(screen.queryByText('Also:')).toBeNull()
+  })
 })

@@ -23,14 +23,14 @@ const WIRES: Wire[] = [
 ]
 // Packets ride the phone wires. The memory, skills and rules stickers ride the sync rail down to the cloud.
 const PACKETS = [
-  { d: WIRES[0].d, dur: '3.2s', begin: '0s' },
-  { d: WIRES[1].d, dur: '2.8s', begin: '0.9s' },
-  { d: WIRES[2].d, dur: '3.4s', begin: '1.7s' },
+  { d: WIRES[0].d, dur: '4.6s', begin: '0s' },
+  { d: WIRES[1].d, dur: '4.2s', begin: '0.9s' },
+  { d: WIRES[2].d, dur: '4.8s', begin: '1.7s' },
 ] as const
 const STICKERS: { id: GlyphId; tone: string; wire: number; dur: string; begin: string; rest: [number, number] }[] = [
-  { id: 'memory', tone: 'var(--bh-neon-client)', wire: 4, dur: '3.4s', begin: '0.2s', rest: [530, 106] },
-  { id: 'skills', tone: 'var(--bh-neon-coral)', wire: 5, dur: '3.8s', begin: '1.4s', rest: [566, 330] },
-  { id: 'rules', tone: 'var(--bh-neon-pink)', wire: 6, dur: '3.5s', begin: '2.5s', rest: [530, 424] },
+  { id: 'memory', tone: 'var(--bh-neon-client)', wire: 4, dur: '4.8s', begin: '0.2s', rest: [530, 106] },
+  { id: 'skills', tone: 'var(--bh-neon-coral)', wire: 5, dur: '5.2s', begin: '1.4s', rest: [566, 330] },
+  { id: 'rules', tone: 'var(--bh-neon-pink)', wire: 6, dur: '5s', begin: '2.5s', rest: [530, 424] },
 ]
 
 export default function BrainHubHeroArt() {
@@ -59,7 +59,7 @@ export default function BrainHubHeroArt() {
         <text className="bh-art-label bh-art-label-sync" x="430" y="648" textAnchor="middle">ENCRYPTED SYNC</text>
 
         {!reduce && PACKETS.map(p => (
-          <circle key={p.d} className="bh-spark bh-spark-client" r="7" opacity="0">
+          <circle key={p.d} className="bh-spark bh-spark-client" r="4" opacity="0">
             <set attributeName="opacity" to="1" begin={p.begin} />
             <animateMotion dur={p.dur} begin={p.begin} repeatCount="indefinite" path={p.d} />
           </circle>

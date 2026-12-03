@@ -9,7 +9,7 @@ const pillClass: Record<Kind | 'both', string> = {
 }
 
 const Pill = ({ kind }: { kind: Kind | 'both' }) => (
-  <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wide ring-1 ring-inset ${pillClass[kind]}`}>{SIDE_LABEL[kind]}</span>
+  <span className={`inline-block px-2.5 py-0.5 rounded-md text-xs font-medium uppercase tracking-wider ring-1 ring-inset ${pillClass[kind]}`}>{SIDE_LABEL[kind]}</span>
 )
 
 function Paragraph({ parts }: { parts: Part[] }) {
