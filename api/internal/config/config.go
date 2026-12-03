@@ -62,6 +62,16 @@ type Config struct {
 	OAuthSuccessURL         string
 	OAuthErrorURL           string
 
+	// Company SSO (AI Agent Lens identity provider); empty SSOIssuer disables it.
+	SSOIssuer         string
+	SSOClientID       string
+	SSOClientSecret   string
+	SSOTeamID         int64
+	SSOEmailDomain    string
+	SSOAdminGroup     string
+	SSOPictureOrigin  string
+	SSODirectoryToken string // read-only identity provider API token for the 5-minute role sync
+
 	// Backup (Google Drive) — reuses GOOGLE_CLIENT_ID/SECRET from OAuth login
 	BackupEncryptionKey string // 64-char hex-encoded 32-byte AES key
 
@@ -112,6 +122,15 @@ func Load() *Config {
 		OAuthStateSecret:        getEnv("OAUTH_STATE_SECRET", ""),
 		OAuthSuccessURL:         getEnv("OAUTH_SUCCESS_URL", "http://localhost:5173/oauth/callback"),
 		OAuthErrorURL:           getEnv("OAUTH_ERROR_URL", "http://localhost:5173/login"),
+
+		SSOIssuer:         getEnv("SSO_ISSUER", ""),
+		SSOClientID:       getEnv("SSO_CLIENT_ID", ""),
+		SSOClientSecret:   getEnv("SSO_CLIENT_SECRET", ""),
+		SSOTeamID:         int64(getEnvAsInt("SSO_TEAM_ID", 0)),
+		SSOEmailDomain:    getEnv("SSO_EMAIL_DOMAIN", "aiagentlens.com"),
+		SSOAdminGroup:     getEnv("SSO_ADMIN_GROUP", "Company admins"),
+		SSOPictureOrigin:  getEnv("SSO_PICTURE_ORIGIN", "https://hub.aiagentlens.com"),
+		SSODirectoryToken: getEnv("SSO_DIRECTORY_TOKEN", ""),
 
 		BackupEncryptionKey: getEnv("BACKUP_ENCRYPTION_KEY", ""),
 

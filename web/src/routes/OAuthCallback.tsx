@@ -21,7 +21,9 @@ export default function OAuthCallback() {
     if (processed.current) return
     processed.current = true
 
-    const token = searchParams.get('token')
+    // Company SSO sends the token in the fragment so it never reaches server logs.
+    const token = new URLSearchParams(window.location.hash.slice(1)).get('token') || searchParams.get('token')
+    if (window.location.hash) window.history.replaceState(null, '', window.location.pathname)
     const errorMsg = searchParams.get('error')
 
     if (token) {

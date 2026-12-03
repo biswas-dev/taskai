@@ -74,6 +74,10 @@ func (s *Server) HandleWikiWebSocket(w http.ResponseWriter, r *http.Request) {
 		}
 		userID = claims.UserID
 	}
+	if blocked, err := s.db.IsUserDeleted(r.Context(), userID); err != nil || blocked {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
 
 	// Get page ID from query parameter
 	pageIDStr := r.URL.Query().Get("page_id")

@@ -169,6 +169,13 @@ export default function Login() {
 
             <div className="mt-4 flex flex-col gap-3">
               <a
+                href="/api/auth/sso"
+                className="flex items-center justify-center gap-3 px-4 py-2.5 rounded-lg border border-primary-500/40 bg-dark-bg-primary hover:bg-dark-bg-tertiary transition-colors text-sm text-dark-text-secondary"
+              >
+                Sign in with AI Agent Lens
+              </a>
+
+              <a
                 href="/api/auth/google"
                 className="flex items-center justify-center gap-3 px-4 py-2.5 rounded-lg border border-dark-border-subtle bg-dark-bg-primary hover:bg-dark-bg-tertiary transition-colors text-sm text-dark-text-secondary"
               >

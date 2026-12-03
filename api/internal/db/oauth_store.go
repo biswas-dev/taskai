@@ -319,6 +319,14 @@ func (s *OAuthStore) ValidateInviteCode(ctx context.Context, code string) (*golo
 // and returns the user. This enables users to sign in with any provider whose
 // email matches their account.
 func (s *OAuthStore) LinkOAuthProvider(ctx context.Context, userID int64, provider, providerUserID string) (*gologin.User, error) {
+	// Company SSO accounts sign in only through SSO; another provider must not become a second door.
+	var current string
+	if err := s.db.QueryRowContext(ctx, s.db.Rebind(`SELECT auth_provider FROM users WHERE id = ?`), userID).Scan(&current); err != nil {
+		return nil, fmt.Errorf("oauth_store: LinkOAuthProvider: auth provider: %w", err)
+	}
+	if current == SSOProvider {
+		return nil, fmt.Errorf("oauth_store: LinkOAuthProvider: %s is a company SSO account", provider)
+	}
 	// Upsert: insert or update so the provider_user_id is always current.
 	_, err := s.db.ExecContext(ctx,
 		s.db.Rebind(`INSERT INTO oauth_providers (user_id, provider, provider_user_id)

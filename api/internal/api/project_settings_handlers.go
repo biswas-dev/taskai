@@ -286,7 +286,7 @@ func (s *Server) HandleUpdateProjectMember(w http.ResponseWriter, r *http.Reques
 	// Update member role
 	_, err = s.db.Exec(`
 		UPDATE project_members
-		SET role = $1
+		SET role = $1, via_team = FALSE -- a role set by hand is not overwritten by team or SSO sync
 		WHERE id = $2 AND project_id = $3
 	`, req.Role, memberID, projectID)
 

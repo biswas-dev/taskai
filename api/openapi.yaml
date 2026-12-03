@@ -4185,6 +4185,9 @@ components:
           items:
             type: string
           description: List of connected auth providers (e.g. ["password", "google", "github"])
+        avatar_url:
+          type: string
+          description: Profile picture URL copied from company SSO at sign-in; absent when none is set
         created_at:
           type: string
           format: date-time

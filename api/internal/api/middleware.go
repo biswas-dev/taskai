@@ -68,8 +68,8 @@ func (s *Server) JWTAuth(next http.Handler) http.Handler {
 			userID = claims.UserID
 			email = claims.Email
 
-			// Reject tokens for soft-deleted users
-			if deleted, _ := s.db.IsUserDeleted(r.Context(), userID); deleted {
+			// Reject tokens for soft-deleted or SSO-disabled users; fail closed if the check fails
+			if deleted, err := s.db.IsUserDeleted(r.Context(), userID); err != nil || deleted {
 				respondError(w, http.StatusUnauthorized, "invalid or expired token", "unauthorized")
 				return
 			}
@@ -80,6 +80,10 @@ func (s *Server) JWTAuth(next http.Handler) http.Handler {
 			userID, email, apiKeyID, err = s.db.GetUserByAPIKey(r.Context(), credential)
 			if err != nil {
 				s.logger.Warn("API key validation failed", zap.Error(err))
+				respondError(w, http.StatusUnauthorized, "invalid or expired API key", "unauthorized")
+				return
+			}
+			if blocked, err := s.db.IsUserDeleted(r.Context(), userID); err != nil || blocked {
 				respondError(w, http.StatusUnauthorized, "invalid or expired API key", "unauthorized")
 				return
 			}
