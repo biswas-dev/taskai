@@ -48,4 +48,19 @@ describe('company SSO helpers', () => {
       spy.mockRestore()
     }
   })
+
+  it('keeps working when the browser blocks storage entirely', () => {
+    for (const area of ['localStorage', 'sessionStorage'] as const) {
+      const original = Object.getOwnPropertyDescriptor(window, area)!
+      Object.defineProperty(window, area, { configurable: true, get: () => { throw new DOMException('blocked', 'SecurityError') } })
+      try {
+        // Without session storage there is no per-tab guard, so no silent attempt.
+        expect(canTrySilentSSO('?sso=1')).toBe(area === 'localStorage')
+        expect(() => rememberCompanySSO()).not.toThrow()
+        expect(() => forgetCompanySSO()).not.toThrow()
+      } finally {
+        Object.defineProperty(window, area, original)
+      }
+    }
+  })
 })

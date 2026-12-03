@@ -5,16 +5,20 @@
 const HINT = 'taskai_sso_hint'
 const TRIED = 'taskai_sso_silent_tried'
 
-function read(storage: Storage | undefined, key: string): string | null {
+type Area = 'localStorage' | 'sessionStorage'
+
+// The storage getter itself can throw (SecurityError), so it is read inside try.
+function read(area: Area, key: string): string | null {
   try {
-    return storage ? storage.getItem(key) : null
+    return globalThis[area]?.getItem(key) ?? null
   } catch {
     return null
   }
 }
 
-function write(storage: Storage | undefined, key: string, value: string | null): boolean {
+function write(area: Area, key: string, value: string | null): boolean {
   try {
+    const storage = globalThis[area]
     if (!storage) return false
     if (value === null) storage.removeItem(key)
     else storage.setItem(key, value)
@@ -27,7 +31,7 @@ function write(storage: Storage | undefined, key: string, value: string | null):
 /** The per-tab guard needs session storage; without it, silent SSO never runs. */
 function tabGuardWorks(): boolean {
   const probe = TRIED + '_probe'
-  return write(globalThis.sessionStorage, probe, '1') && write(globalThis.sessionStorage, probe, null)
+  return write('sessionStorage', probe, '1') && write('sessionStorage', probe, null)
 }
 
 /** safeNext keeps only an in-app path, so a return can never leave TaskAI. */
@@ -47,8 +51,8 @@ export function safeNext(raw: string | null | undefined): string | null {
 
 /** rememberCompanySSO records a successful SSO sign-in in this browser. */
 export function rememberCompanySSO() {
-  write(globalThis.localStorage, HINT, '1')
-  write(globalThis.sessionStorage, TRIED, null)
+  write('localStorage', HINT, '1')
+  write('sessionStorage', TRIED, null)
 }
 
 /**
@@ -58,19 +62,19 @@ export function rememberCompanySSO() {
  */
 export function canTrySilentSSO(search: string): boolean {
   const asked = new URLSearchParams(search).get('sso') === '1'
-  if (!asked && read(globalThis.localStorage, HINT) !== '1') return false
-  return tabGuardWorks() && read(globalThis.sessionStorage, TRIED) !== '1'
+  if (!asked && read('localStorage', HINT) !== '1') return false
+  return tabGuardWorks() && read('sessionStorage', TRIED) !== '1'
 }
 
 /** forgetCompanySSO runs on sign-out, so silent SSO does not sign the user straight back in. */
 export function forgetCompanySSO() {
-  write(globalThis.localStorage, HINT, null)
-  write(globalThis.sessionStorage, TRIED, '1')
+  write('localStorage', HINT, null)
+  write('sessionStorage', TRIED, '1')
 }
 
 /** startSilentSSO records the try for this tab and returns the SSO URL. */
 export function startSilentSSO(path: string, search: string): string {
-  write(globalThis.sessionStorage, TRIED, '1')
+  write('sessionStorage', TRIED, '1')
   const next = safeNext(path + search) || '/app'
   return '/api/auth/sso?silent=1&next=' + encodeURIComponent(next)
 }
