@@ -48,7 +48,7 @@ const OSES: Os[] = [
       'chmod +x hub',
       './hub serve',
     ],
-    after: 'Open http://127.0.0.1:8787. To keep it running after you log out, add a user service. The unit below ran on Linux x86_64.',
+    after: 'Open http://127.0.0.1:8787. To keep it running after you log out, press Ctrl+C to stop the test run, then add a user service. The unit below ran on Linux x86_64.',
     keep: [
       'mkdir -p ~/.config/systemd/user',
       "cat > ~/.config/systemd/user/hub.service <<'EOF'",
