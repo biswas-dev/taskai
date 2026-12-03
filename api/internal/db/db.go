@@ -332,21 +332,21 @@ func (db *DB) HealthCheck(ctx context.Context) error {
 	return db.PingContext(ctx)
 }
 
-// IsUserDeleted returns true when the user does not exist or has been soft-deleted.
-// Used by JWTAuth middleware to invalidate tokens for deleted accounts.
+// IsUserDeleted returns true when the user has been soft-deleted or the identity
+// provider disabled its SSO account. JWTAuth uses it to refuse tokens and API keys.
 func (db *DB) IsUserDeleted(ctx context.Context, userID int64) (bool, error) {
-	var deletedAt *time.Time
+	var deletedAt, disabledAt *time.Time
 	err := db.QueryRowContext(ctx,
-		db.Rebind(`SELECT deleted_at FROM users WHERE id = ? LIMIT 1`),
+		db.Rebind(`SELECT deleted_at, sso_disabled_at FROM users WHERE id = ? LIMIT 1`),
 		userID,
-	).Scan(&deletedAt)
+	).Scan(&deletedAt, &disabledAt)
 	if err == sql.ErrNoRows {
 		return false, nil // user doesn't exist — let the handler return 404
 	}
 	if err != nil {
 		return false, err
 	}
-	return deletedAt != nil, nil
+	return deletedAt != nil || disabledAt != nil, nil
 }
 
 // GetMigrationVersion returns the count of applied migrations

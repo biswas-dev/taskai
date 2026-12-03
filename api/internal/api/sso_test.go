@@ -346,3 +346,101 @@ func TestForgotPasswordIgnoresSSOAccounts(t *testing.T) {
 		t.Fatalf("status %d, reset tokens %d", rec.Code, tokens)
 	}
 }
+
+// authStatus calls a protected handler through JWTAuth with the given header.
+func authStatus(f *ssoFixture, header string) int {
+	req := httptest.NewRequest(http.MethodGet, "/api/me", nil)
+	req.Header.Set("Authorization", header)
+	rec := httptest.NewRecorder()
+	f.ts.JWTAuth(http.HandlerFunc(f.ts.HandleMe)).ServeHTTP(rec, req)
+	return rec.Code
+}
+
+func TestSSODisabledAccountLosesJWTAndAPIKeyEvenAsProjectOwner(t *testing.T) {
+	f := newSSOFixture(t)
+	ctx := context.Background()
+	location := f.login(t, member("sub-greg", "greg@aiagentlens.com"), nil)
+	greg := tokenUser(t, location)
+	_, fragment, _ := strings.Cut(location, "#token=")
+	jwtToken, _ := url.QueryUnescape(fragment)
+	// Greg owns a company project, so membership removal alone would not end his access.
+	insertID(t, f.ts, `INSERT INTO projects (owner_id, name, team_id, shared_with_team) VALUES (?, 'Greg project', ?, TRUE) RETURNING id`, greg, f.teamID)
+	key, err := f.ts.DB.CreateAPIKey(ctx, greg, "cli", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if authStatus(f, "Bearer "+jwtToken) != http.StatusOK || authStatus(f, "ApiKey "+key.Key) != http.StatusOK {
+		t.Fatal("active account refused")
+	}
+	f.idp.users = []map[string]any{{"uid": "sub-greg", "email": "greg@aiagentlens.com", "is_active": false}}
+	if err := f.sso.SyncDirectory(ctx, "directory-token"); err != nil {
+		t.Fatal(err)
+	}
+	if authStatus(f, "Bearer "+jwtToken) != http.StatusUnauthorized || authStatus(f, "ApiKey "+key.Key) != http.StatusUnauthorized {
+		t.Fatal("disabled account kept JWT or API key access")
+	}
+	// Reactivation in SSO restores the account.
+	f.idp.users[0]["is_active"] = true
+	if err := f.sso.SyncDirectory(ctx, "directory-token"); err != nil {
+		t.Fatal(err)
+	}
+	if authStatus(f, "Bearer "+jwtToken) != http.StatusOK {
+		t.Fatal("reactivated account still refused")
+	}
+}
+
+func TestSSOLinkedOwnerIsNeverBlocked(t *testing.T) {
+	f := newSSOFixture(t)
+	if _, err := f.ts.DB.ExecContext(context.Background(), f.ts.DB.Rebind(`INSERT INTO oauth_providers (user_id, provider, provider_user_id) VALUES (?, ?, 'sub-owner')`), f.owner, db.SSOProvider); err != nil {
+		t.Fatal(err)
+	}
+	f.idp.users = []map[string]any{{"uid": "sub-owner", "email": "anshuman@aiagentlens.com", "is_active": false}}
+	if err := f.sso.SyncDirectory(context.Background(), "directory-token"); err != nil {
+		t.Fatal(err)
+	}
+	token := f.ts.GenerateTestToken(t, f.owner, "owner@example.com")
+	if authStatus(f, "Bearer "+token) != http.StatusOK {
+		t.Fatal("emergency owner account was blocked")
+	}
+	if team, project := f.roles(t, f.owner); team != "owner" || project != "owner" {
+		t.Fatalf("owner lost ownership: %q %q", team, project)
+	}
+}
+
+func TestSSOSyncSkipsSoftDeletedUsersAndTrimsEmail(t *testing.T) {
+	f := newSSOFixture(t)
+	ctx := context.Background()
+	gary := tokenUser(t, f.login(t, member("sub-gary", "gary@aiagentlens.com"), nil))
+	nakul := tokenUser(t, f.login(t, member("sub-nakul", "nakul@aiagentlens.com"), nil))
+	if _, err := f.ts.DB.ExecContext(ctx, f.ts.DB.Rebind(`DELETE FROM team_members WHERE user_id = ?`), nakul); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.ts.DB.ExecContext(ctx, f.ts.DB.Rebind(`UPDATE users SET deleted_at = CURRENT_TIMESTAMP WHERE id = ?`), nakul); err != nil {
+		t.Fatal(err)
+	}
+	f.idp.users = []map[string]any{
+		{"uid": "sub-gary", "email": " Gary@aiagentlens.com ", "is_active": true},
+		{"uid": "sub-nakul", "email": "nakul@aiagentlens.com", "is_active": true},
+	}
+	if err := f.sso.SyncDirectory(ctx, "directory-token"); err != nil {
+		t.Fatal(err)
+	}
+	if team, _ := f.roles(t, gary); team != "member" {
+		t.Fatalf("trimmed email lost access: %q", team)
+	}
+	if team, _ := f.roles(t, nakul); team != "" {
+		t.Fatalf("soft-deleted user re-added: %q", team)
+	}
+}
+
+func TestSSOAccountCannotSetPassword(t *testing.T) {
+	f := newSSOFixture(t)
+	id := tokenUser(t, f.login(t, member("sub-gary", "gary@aiagentlens.com"), nil))
+	rec, req := f.ts.MakeAuthRequest(t, http.MethodPost, "/api/settings/password", map[string]string{"new_password": "NewPassword123!"}, id, nil)
+	f.ts.HandleChangePassword(rec, req)
+	var provider string
+	_ = f.ts.DB.QueryRowContext(context.Background(), f.ts.DB.Rebind(`SELECT auth_provider FROM users WHERE id = ?`), id).Scan(&provider)
+	if rec.Code != http.StatusForbidden || provider != db.SSOProvider {
+		t.Fatalf("status %d, provider %q", rec.Code, provider)
+	}
+}

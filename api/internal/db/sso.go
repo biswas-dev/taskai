@@ -85,7 +85,7 @@ func (db *DB) ResolveSSOUser(ctx context.Context, p SSOProfile, teamID int64) (i
 	if provider == SSOProvider {
 		email = strings.ToLower(p.Email)
 	}
-	if _, err = tx.ExecContext(ctx, db.Rebind(`UPDATE users SET email = ?, name = ?, first_name = ?, last_name = ?, avatar_url = ? WHERE id = ?`),
+	if _, err = tx.ExecContext(ctx, db.Rebind(`UPDATE users SET email = ?, name = ?, first_name = ?, last_name = ?, avatar_url = ?, sso_disabled_at = NULL WHERE id = ?`),
 		email, nullable(p.Name), nullable(first), nullable(last), nullable(p.Picture), userID); err != nil {
 		return 0, "", fmt.Errorf("sso: update profile: %w", err)
 	}
@@ -120,7 +120,8 @@ func applyCompanyRole(ctx context.Context, db *DB, tx *sql.Tx, teamID, userID in
 
 // ListSSOMembers returns every account linked to company SSO.
 func (db *DB) ListSSOMembers(ctx context.Context) ([]SSOMember, error) {
-	rows, err := db.QueryContext(ctx, db.Rebind(`SELECT user_id, provider_user_id FROM oauth_providers WHERE provider = ?`), SSOProvider)
+	rows, err := db.QueryContext(ctx, db.Rebind(`SELECT op.user_id, op.provider_user_id FROM oauth_providers op
+		JOIN users u ON u.id = op.user_id WHERE op.provider = ? AND u.deleted_at IS NULL`), SSOProvider)
 	if err != nil {
 		return nil, fmt.Errorf("sso: list members: %w", err)
 	}
@@ -146,11 +147,16 @@ func (db *DB) SetSSOCompanyRole(ctx context.Context, teamID, userID int64, admin
 	if err = applyCompanyRole(ctx, db, tx, teamID, userID, companyRole(admin)); err != nil {
 		return err
 	}
+	if _, err = tx.ExecContext(ctx, db.Rebind(`UPDATE users SET sso_disabled_at = NULL WHERE id = ?`), userID); err != nil {
+		return err
+	}
 	return tx.Commit()
 }
 
 // RemoveSSOMember removes a disabled or deleted SSO account from the company:
-// its team membership and all access to team projects. The team owner stays.
+// its team membership and all access to team projects. An account that SSO
+// created is also blocked, so projects it owns and its API keys stop working.
+// The team owner and a linked pre-existing account stay usable.
 func (db *DB) RemoveSSOMember(ctx context.Context, teamID, userID int64) error {
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
@@ -163,6 +169,10 @@ func (db *DB) RemoveSSOMember(ctx context.Context, teamID, userID int64) error {
 	}
 	if _, err = tx.ExecContext(ctx, db.Rebind(`DELETE FROM team_members WHERE team_id = ? AND user_id = ? AND role <> 'owner'`), teamID, userID); err != nil {
 		return fmt.Errorf("sso: remove team membership: %w", err)
+	}
+	if _, err = tx.ExecContext(ctx, db.Rebind(`UPDATE users SET sso_disabled_at = CURRENT_TIMESTAMP
+		WHERE id = ? AND auth_provider = ? AND sso_disabled_at IS NULL`), userID, SSOProvider); err != nil {
+		return fmt.Errorf("sso: block account: %w", err)
 	}
 	return tx.Commit()
 }

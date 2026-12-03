@@ -8,7 +8,6 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"strings"
 	"time"
 
 	"go.uber.org/zap"
@@ -69,8 +68,8 @@ func (h *SSO) fetchDirectory(ctx context.Context, token string) (map[string]dire
 	return nil, errors.New("directory has too many pages")
 }
 
-// SyncDirectory applies the current SSO state to every linked account. On any
-// directory error it changes nothing, so an outage never removes people.
+// SyncDirectory applies the current SSO state to every linked account. If the
+// directory cannot be read it changes nothing, so an outage never removes people.
 func (h *SSO) SyncDirectory(ctx context.Context, token string) error {
 	directory, err := h.fetchDirectory(ctx, token)
 	if err != nil {
@@ -83,12 +82,13 @@ func (h *SSO) SyncDirectory(ctx context.Context, token string) error {
 	if err != nil {
 		return err
 	}
-	domain := "@" + strings.ToLower(h.cfg.EmailDomain)
+	// Each member is updated on its own; one failure does not stop the others.
+	var errs []error
 	for _, m := range members {
 		u, found := directory[m.Subject]
-		if !found || !u.IsActive || !strings.HasSuffix(strings.ToLower(u.Email), domain) {
+		if _, ok := h.companyEmail(u.Email); !found || !u.IsActive || !ok {
 			if err := h.server.db.RemoveSSOMember(ctx, h.cfg.TeamID, m.UserID); err != nil {
-				return err
+				errs = append(errs, err)
 			}
 			continue
 		}
@@ -97,10 +97,10 @@ func (h *SSO) SyncDirectory(ctx context.Context, token string) error {
 			admin = admin || g.Name == h.cfg.AdminGroup
 		}
 		if err := h.server.db.SetSSOCompanyRole(ctx, h.cfg.TeamID, m.UserID, admin); err != nil {
-			return err
+			errs = append(errs, err)
 		}
 	}
-	return nil
+	return errors.Join(errs...)
 }
 
 // RunDirectorySync repeats SyncDirectory until ctx ends.
@@ -110,7 +110,7 @@ func (h *SSO) RunDirectorySync(ctx context.Context, token string) {
 	for {
 		syncCtx, cancel := context.WithTimeout(ctx, time.Minute)
 		if err := h.SyncDirectory(syncCtx, token); err != nil {
-			h.server.logger.Warn("SSO directory sync failed; no access changed", zap.Error(err))
+			h.server.logger.Warn("SSO directory sync incomplete; it repeats in 5 minutes", zap.Error(err))
 		}
 		cancel()
 		select {

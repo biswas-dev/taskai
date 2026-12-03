@@ -83,6 +83,10 @@ func (s *Server) JWTAuth(next http.Handler) http.Handler {
 				respondError(w, http.StatusUnauthorized, "invalid or expired API key", "unauthorized")
 				return
 			}
+			if blocked, _ := s.db.IsUserDeleted(r.Context(), userID); blocked {
+				respondError(w, http.StatusUnauthorized, "invalid or expired API key", "unauthorized")
+				return
+			}
 			// Store API key ID in context for analytics tracking
 			r = r.WithContext(context.WithValue(r.Context(), ApiKeyIDKey, apiKeyID))
 

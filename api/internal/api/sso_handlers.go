@@ -209,13 +209,19 @@ func (h *SSO) HandleCallback(w http.ResponseWriter, r *http.Request) {
 // profile turns verified claims into an account profile, or refuses the user.
 func (h *SSO) profile(subject string, c ssoClaims) (db.SSOProfile, error) {
 	refuse := errors.New("Your company account cannot use TaskAI. Ask an admin for access.")
-	email := strings.ToLower(strings.TrimSpace(c.Email))
-	local, domain, _ := strings.Cut(email, "@")
-	if subject == "" || !c.EmailVerified || (c.Active != nil && !*c.Active) || local == "" || domain != strings.ToLower(h.cfg.EmailDomain) {
+	email, ok := h.companyEmail(c.Email)
+	if subject == "" || !c.EmailVerified || (c.Active != nil && !*c.Active) || !ok {
 		return db.SSOProfile{}, refuse
 	}
 	return db.SSOProfile{Subject: subject, Email: email, Name: strings.TrimSpace(c.Name),
 		Picture: h.safePicture(c.Picture), Admin: slices.Contains(c.Groups, h.cfg.AdminGroup)}, nil
+}
+
+// companyEmail normalizes an address and reports whether it is in the company domain.
+func (h *SSO) companyEmail(raw string) (string, bool) {
+	email := strings.ToLower(strings.TrimSpace(raw))
+	local, domain, _ := strings.Cut(email, "@")
+	return email, local != "" && domain == strings.ToLower(h.cfg.EmailDomain)
 }
 
 // safePicture keeps only pictures served by the company Hub under /avatars/.

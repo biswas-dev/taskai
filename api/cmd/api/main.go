@@ -393,7 +393,10 @@ func main() {
 
 		// Company SSO sign-in; it needs its own state key, like the other OAuth logins.
 		var sso *api.SSO
-		if cfg.SSOIssuer != "" && cfg.OAuthStateSecret != "" && cfg.SSOTeamID > 0 {
+		if cfg.SSOIssuer != "" && (cfg.SSOClientID == "" || cfg.SSOClientSecret == "" || cfg.OAuthStateSecret == "" || cfg.SSOTeamID <= 0) {
+			logger.Warn("SSO_ISSUER is set but SSO client, OAUTH_STATE_SECRET or SSO_TEAM_ID is missing; company SSO disabled")
+		}
+		if cfg.SSOIssuer != "" && cfg.SSOClientID != "" && cfg.SSOClientSecret != "" && cfg.OAuthStateSecret != "" && cfg.SSOTeamID > 0 {
 			sso = api.NewSSO(api.SSOConfig{
 				Issuer: cfg.SSOIssuer, ClientID: cfg.SSOClientID, ClientSecret: cfg.SSOClientSecret,
 				AppURL: cfg.AppURL, StateSecret: cfg.OAuthStateSecret, TeamID: cfg.SSOTeamID,
