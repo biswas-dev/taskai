@@ -29,7 +29,10 @@ describe('BrainHub', () => {
 
   it('has the downloads and the features', () => {
     render(<BrainHub />)
+    expect(screen.getByRole('heading', { level: 2, name: 'Download the apps' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Download for Windows' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Download for Android' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Download for iPhone and iPad' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 3, name: /Encrypted sync through TaskAI \(in progress\)/ })).toBeInTheDocument()
   })
 

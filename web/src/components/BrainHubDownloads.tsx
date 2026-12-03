@@ -25,6 +25,9 @@ const downloads: { system: string; primary: Match; others: { label: string; matc
       { label: '.rpm', match: n => n.endsWith('.rpm') },
     ],
   },
+  // Older releases also had a BrainHub-android-<version>-testkey.apk debug build. Do not offer it.
+  { system: 'Android', primary: n => n.startsWith('BrainHub-android-') && n.endsWith('.apk') && !n.includes('testkey'), others: [] },
+  { system: 'iPhone and iPad', primary: n => n.startsWith('BrainHub-ios-') && n.endsWith('.ipa'), others: [] },
 ]
 
 const linkClass = 'text-primary-400 hover:text-primary-300 underline underline-offset-2'
@@ -67,7 +70,7 @@ export default function BrainHubDownloads() {
 
   return (
     <div>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {downloads.map(d => (
           <div key={d.system} className="flex flex-col gap-2">
             <a
@@ -92,14 +95,17 @@ export default function BrainHubDownloads() {
         ))}
       </div>
       <p className="mt-4 text-xs text-dark-text-tertiary" aria-live="polite">
-        {release && `Desktop app version ${release.version}. `}
+        {release && `Version ${release.version}. `}
         {failed && (
           <span role="status">
             The latest version could not be found. The buttons open the <a className={linkClass} href={RELEASES}>release page</a>.{' '}
           </span>
         )}
-        The builds are not signed. macOS and Windows can show a warning at the first start. Read the{' '}
-        <a className={linkClass} href={`${BRAIN_HUB_REPO}/blob/main/docs/desktop-app.md`} target="_blank" rel="noopener noreferrer">install notes</a>.
+        The desktop builds are not signed. macOS and Windows can show a warning at the first start. Read the{' '}
+        <a className={linkClass} href={`${BRAIN_HUB_REPO}/blob/main/docs/desktop-app.md`} target="_blank" rel="noopener noreferrer">desktop install notes</a>.{' '}
+        The Android app is signed. Android asks you to permit installs from this source. The iPhone and iPad file is not signed:
+        install it with a sideload tool that signs it with your own Apple ID. With a free Apple ID, the signature ends after 7 days. Read the{' '}
+        <a className={linkClass} href={`${BRAIN_HUB_REPO}/blob/main/docs/mobile-app.md`} target="_blank" rel="noopener noreferrer">phone install notes</a>.
       </p>
     </div>
   )
