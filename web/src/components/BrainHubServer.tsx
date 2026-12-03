@@ -68,12 +68,12 @@ const OSES: Os[] = [
     lines: [
       '# Windows 10 1809 or newer. Run these in PowerShell, in your home folder.',
       'try {',
-      '  Invoke-WebRequest https://taskai.cc/api/brain-hub/latest/hub-windows -OutFile hub.part -ErrorAction Stop',
+      '  Invoke-WebRequest https://taskai.cc/api/brain-hub/latest/hub-windows -OutFile hub.part -UseBasicParsing -ErrorAction Stop',
       '  Move-Item hub.part hub.exe -Force -ErrorAction Stop',
       '  .\\hub.exe serve',
       '} catch { Write-Error $_ }',
     ],
-    after: 'Open http://127.0.0.1:8787. Press Ctrl+C to stop it. Terminals use ConPTY. On Windows on Arm, the same file runs.',
+    after: 'Open http://127.0.0.1:8787. Press Ctrl+C to stop it. Terminals use ConPTY. Windows on Arm needs Windows 11, which runs this x86_64 file (not tested).',
     link: { href: hubFile('hub-windows'), label: 'Download' },
   },
 ]
