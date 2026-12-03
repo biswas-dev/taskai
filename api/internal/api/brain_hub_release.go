@@ -77,14 +77,14 @@ type brainHubReleaseCache struct {
 	failedAt  time.Time
 }
 
-// get returns the cached release, fetching it when it is older than the TTL. When GitHub fails it returns the
+// get returns the cached releases (newest client-v and newest hub-v), fetching them when it is older than the TTL. When GitHub fails it returns the
 // last good release (stale), or nil if there was never one. The lock makes concurrent callers share one fetch.
-func (c *brainHubReleaseCache) get(logger *zap.Logger) *BrainHubRelease {
+func (c *brainHubReleaseCache) get(logger *zap.Logger) (client, hub *BrainHubRelease) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	now := time.Now()
 	if c.release != nil && now.Sub(c.fetchedAt) < brainHubReleaseTTL || now.Sub(c.failedAt) < brainHubRetryAfter {
-		return c.release
+		return c.release, c.hub
 	}
 	url := c.url
 	if url == "" {
@@ -97,22 +97,14 @@ func (c *brainHubReleaseCache) get(logger *zap.Logger) *BrainHubRelease {
 	if err != nil {
 		c.failedAt = now
 		logger.Warn("brain hub release lookup failed", zap.Error(err), zap.Bool("serving_stale", c.release != nil))
-		return c.release
+		return c.release, c.hub
 	}
 	c.release, c.hub, c.fetchedAt = release, hub, now
-	return release
-}
-
-// hubRelease returns the newest hub-v release from the same cached GitHub call. It is nil when there is none.
-func (c *brainHubReleaseCache) hubRelease(logger *zap.Logger) *BrainHubRelease {
-	c.get(logger)
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return c.hub
+	return release, hub
 }
 
 // fetchBrainHubReleases returns the newest client-v release and the newest hub-v release (nil when there is none).
-// It fails only when there is no client-v release.
+// Each is picked on its own, so a hub-only response still gives the hub release. It fails when there is neither.
 func fetchBrainHubReleases(ctx context.Context, url string) (client, hub *BrainHubRelease, err error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
@@ -156,15 +148,16 @@ func fetchBrainHubReleases(ctx context.Context, url string) (client, hub *BrainH
 		}
 		return nil
 	}
-	if client = pick("client-v"); client == nil {
-		return nil, nil, errors.New("no published client-v release")
+	client, hub = pick("client-v"), pick("hub-v")
+	if client == nil && hub == nil {
+		return nil, nil, errors.New("no published client-v or hub-v release")
 	}
-	return client, pick("hub-v"), nil
+	return client, hub, nil
 }
 
 // HandleBrainHubRelease returns the newest Brain Hub desktop client release (GET /api/brain-hub/release, public).
 func (s *Server) HandleBrainHubRelease(w http.ResponseWriter, r *http.Request) {
-	release := s.brainHubRelease.get(s.logger)
+	release, _ := s.brainHubRelease.get(s.logger)
 	if release == nil {
 		respondError(w, http.StatusBadGateway, "the latest Brain Hub release is not available", "upstream_unavailable")
 		return
@@ -184,9 +177,9 @@ func (s *Server) HandleBrainHubLatest(w http.ResponseWriter, r *http.Request) {
 		respondError(w, http.StatusNotFound, "unknown platform", "not_found")
 		return
 	}
-	release := s.brainHubRelease.get(s.logger)
+	release, hub := s.brainHubRelease.get(s.logger)
 	if isHub {
-		release = s.brainHubRelease.hubRelease(s.logger)
+		release = hub
 		match = func(name string) bool { return name == hubFile }
 	}
 	target := brainHubReleasesPage

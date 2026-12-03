@@ -246,3 +246,37 @@ func TestBrainHubLatestHubFiles(t *testing.T) {
 		}
 	})
 }
+
+// A GitHub answer with only hub-v releases still gives the hub files, and draft, prerelease and foreign links never do.
+func TestBrainHubLatestHubFromGitHub(t *testing.T) {
+	dl := brainHubAssetsPrefix + "hub-v0.1.26/"
+	gh := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`[
+			{"tag_name":"hub-v0.9.0","draft":true,"assets":[{"name":"hub-linux-amd64","browser_download_url":"` + brainHubAssetsPrefix + `hub-v0.9.0/hub-linux-amd64"}]},
+			{"tag_name":"hub-v0.8.0","prerelease":true,"assets":[{"name":"hub-linux-amd64","browser_download_url":"` + brainHubAssetsPrefix + `hub-v0.8.0/hub-linux-amd64"}]},
+			{"tag_name":"hub-v0.1.26","assets":[
+				{"name":"hub-linux-amd64","browser_download_url":"` + dl + `hub-linux-amd64"},
+				{"name":"hub-linux-arm64","browser_download_url":"https://evil.example/hub-linux-arm64"}]}]`))
+	}))
+	defer gh.Close()
+	ts := NewTestServer(t)
+	defer ts.Close()
+	ts.brainHubRelease.url = gh.URL
+
+	r := chi.NewRouter()
+	r.Get("/api/brain-hub/latest/{platform}", ts.HandleBrainHubLatest)
+	loc := func(platform string) string {
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/brain-hub/latest/"+platform, nil))
+		return rec.Header().Get("Location")
+	}
+	if got := loc("hub-linux-amd64"); got != dl+"hub-linux-amd64" {
+		t.Errorf("hub-linux-amd64: %q", got)
+	}
+	if got := loc("hub-linux-arm64"); got != brainHubReleasesPage {
+		t.Errorf("a link outside the repository must not be used: %q", got)
+	}
+	if got := loc("linux"); got != brainHubReleasesPage {
+		t.Errorf("no client release: %q", got)
+	}
+}

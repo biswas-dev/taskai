@@ -27,6 +27,18 @@ describe('BrainHubServer', () => {
     expect(screen.queryByRole('button', { name: 'Copy' })).toBeNull()
   })
 
+  it('copies the Linux server step and the service setup separately', () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    render(<BrainHubServer />)
+    fireEvent.click(screen.getByRole('button', { name: 'Linux' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }))
+    expect(writeText).toHaveBeenLastCalledWith(expect.not.stringContaining('systemctl'))
+    fireEvent.click(screen.getByRole('button', { name: 'Copy service setup' }))
+    expect(writeText).toHaveBeenLastCalledWith(expect.not.stringContaining('./hub serve'))
+    expect(writeText).toHaveBeenLastCalledWith(expect.stringContaining('systemctl --user enable --now hub'))
+  })
+
   it('copies the commands, and survives a missing clipboard', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })

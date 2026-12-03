@@ -78,7 +78,7 @@ const OSES: Os[] = [
   },
 ]
 
-function CopyButton({ text }: { text: string }) {
+function CopyButton({ text, label = 'Copy' }: { text: string; label?: string }) {
   const [done, setDone] = useState(false)
   const timer = useRef<number>()
   useEffect(() => () => window.clearTimeout(timer.current), [])
@@ -96,7 +96,7 @@ function CopyButton({ text }: { text: string }) {
       onClick={copy}
       className={`inline-flex min-h-[44px] items-center rounded-lg border border-dark-border-strong px-3 text-sm text-dark-text-secondary transition-colors hover:border-primary-500 hover:text-dark-text-primary ${ring}`}
     >
-      <span aria-live="polite">{done ? 'Copied' : 'Copy'}</span>
+      <span aria-live="polite">{done ? 'Copied' : label}</span>
     </button>
   )
 }
@@ -162,7 +162,7 @@ export default function BrainHubServer() {
                   {os.link.label}
                 </a>
               )}
-              {os.ok && <CopyButton key={os.id} text={[code, ...(os.keep ?? [])].join('\n')} />}
+              {os.ok && <CopyButton key={os.id} text={code} />}
             </div>
           </div>
           <pre className="mt-4 flex-1 whitespace-pre-wrap break-all rounded-2xl border border-dark-border-subtle bg-dark-bg-primary p-5 font-mono text-sm leading-7 text-dark-text-primary sm:text-base" tabIndex={0}>
@@ -170,7 +170,13 @@ export default function BrainHubServer() {
           </pre>
           <p className="mt-4 text-base text-dark-text-secondary">{os.after}</p>
           {os.keep && (
-            <pre className="mt-3 whitespace-pre-wrap break-all rounded-2xl border border-dark-border-subtle bg-dark-bg-primary p-4 font-mono text-sm leading-7 text-dark-text-secondary" tabIndex={0}>
+            <div className="mt-3 flex items-center justify-between gap-3">
+              <p className="text-sm font-medium uppercase tracking-[0.14em] text-dark-text-tertiary">Keep it running</p>
+              <CopyButton key={`${os.id}-keep`} text={os.keep.join('\n')} label="Copy service setup" />
+            </div>
+          )}
+          {os.keep && (
+            <pre className="mt-2 whitespace-pre-wrap break-all rounded-2xl border border-dark-border-subtle bg-dark-bg-primary p-4 font-mono text-sm leading-7 text-dark-text-secondary" tabIndex={0}>
               <code>{os.keep.join('\n')}</code>
             </pre>
           )}
