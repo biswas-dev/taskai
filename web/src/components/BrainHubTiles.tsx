@@ -9,7 +9,7 @@ export default function BrainHubTiles() {
     <div>
       <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-6 lg:gap-6">
         {TILES.map((t, i) => (
-          <li key={t.id} className={`bh-tile flex items-center gap-5 rounded-2xl border border-dark-border-medium bg-gradient-to-br from-dark-bg-secondary to-dark-bg-primary p-5 sm:p-6 ${t.span} ${i === 0 || i === 4 ? 'sm:col-span-2' : ''}`} style={{ ['--t' as string]: t.tone }}>
+          <li key={t.id} className={`bh-tile flex items-center gap-5 rounded-2xl border border-dark-border-medium bg-gradient-to-br from-dark-bg-secondary to-dark-bg-primary p-5 sm:p-6 ${t.span} ${i === 0 ? 'sm:col-span-2' : ''}`} style={{ ['--t' as string]: t.tone }}>
             <span className="shrink-0"><Glyph id={t.id} tone={t.tone} size={i === 0 ? 104 : 80} /></span>
             <div className="min-w-0">
               <h3 className={`font-semibold leading-tight tracking-tight ${i === 0 ? 'text-2xl' : 'text-xl'}`}>{t.title}</h3>
