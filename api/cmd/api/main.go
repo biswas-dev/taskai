@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/pprof"
+	"net/url"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -391,6 +392,23 @@ func main() {
 			r.Handle("/admin/backup/oauth/*", backupMgr.PublicHandler())
 		}
 
+		// Company SSO sign-in; it needs its own state key, like the other OAuth logins.
+		var sso *api.SSO
+		if cfg.SSOIssuer != "" && (cfg.SSOClientID == "" || cfg.SSOClientSecret == "" || cfg.OAuthStateSecret == "" || cfg.SSOTeamID <= 0) {
+			logger.Warn("SSO_ISSUER is set but SSO client, OAUTH_STATE_SECRET or SSO_TEAM_ID is missing; company SSO disabled")
+		}
+		if cfg.SSOIssuer != "" && cfg.SSOClientID != "" && cfg.SSOClientSecret != "" && cfg.OAuthStateSecret != "" && cfg.SSOTeamID > 0 {
+			sso = api.NewSSO(api.SSOConfig{
+				Issuer: cfg.SSOIssuer, ClientID: cfg.SSOClientID, ClientSecret: cfg.SSOClientSecret,
+				AppURL: cfg.AppURL, StateSecret: cfg.OAuthStateSecret, TeamID: cfg.SSOTeamID,
+				EmailDomain: cfg.SSOEmailDomain, AdminGroup: cfg.SSOAdminGroup, PictureOrigin: cfg.SSOPictureOrigin,
+			}, server)
+			if cfg.SSODirectoryToken != "" {
+				go sso.RunDirectorySync(bgCtx, cfg.SSODirectoryToken)
+			}
+			logger.Info("Company SSO enabled", zap.Int64("team_id", cfg.SSOTeamID), zap.Bool("directory_sync", cfg.SSODirectoryToken != ""))
+		}
+
 		// Auth routes (public) with rate limiting
 		r.Route("/auth", func(r chi.Router) {
 			// Apply stricter rate limiting to auth endpoints (20 req/min)
@@ -409,6 +427,16 @@ func main() {
 				}
 				server.HandleGitHubCallback(w, r)
 			})
+
+			if sso != nil {
+				r.Get("/sso", sso.HandleStart)
+				r.Get("/sso/callback", sso.HandleCallback)
+			} else {
+				// The login page always shows the SSO button; explain instead of a 404.
+				r.Get("/sso", func(w http.ResponseWriter, r *http.Request) {
+					http.Redirect(w, r, strings.TrimRight(cfg.AppURL, "/")+"/login?oauth_error="+url.QueryEscape("Company sign-in is not set up on this server."), http.StatusFound)
+				})
+			}
 
 			if loginOAuthHandler != nil {
 				r.Get("/google", loginOAuthHandler.HandleGoogleInitiate)

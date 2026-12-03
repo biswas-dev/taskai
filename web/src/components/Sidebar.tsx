@@ -389,11 +389,15 @@ export default function Sidebar({ onCreateProject, onLogout, isOpen, onClose, is
           className="w-full flex items-center gap-2.5 px-2 py-2 rounded-md hover:bg-dark-bg-secondary transition-colors"
           aria-label="User menu"
         >
-          <div className="w-8 h-8 bg-primary-500/15 border border-primary-500/25 rounded-full flex items-center justify-center flex-shrink-0">
-            <span className="text-xs font-semibold text-primary-400">
-              {user?.email?.charAt(0).toUpperCase()}
-            </span>
-          </div>
+          {user?.avatar_url ? (
+            <img src={user.avatar_url} alt="" referrerPolicy="no-referrer" className="w-8 h-8 rounded-full object-cover flex-shrink-0" />
+          ) : (
+            <div className="w-8 h-8 bg-primary-500/15 border border-primary-500/25 rounded-full flex items-center justify-center flex-shrink-0">
+              <span className="text-xs font-semibold text-primary-400">
+                {user?.email?.charAt(0).toUpperCase()}
+              </span>
+            </div>
+          )}
           <div className="flex-1 min-w-0 text-left">
             <p className="text-xs font-medium text-dark-text-primary truncate">
               {user?.first_name && user?.last_name

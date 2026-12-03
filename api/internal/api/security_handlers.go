@@ -12,6 +12,8 @@ import (
 	"github.com/pquerna/otp/totp"
 	"github.com/skip2/go-qrcode"
 	"golang.org/x/crypto/bcrypt"
+
+	"taskai/internal/db"
 )
 
 // ChangePasswordRequest represents a password change request
@@ -22,9 +24,9 @@ type ChangePasswordRequest struct {
 
 // TwoFactorSetupResponse contains the TOTP secret and QR code
 type TwoFactorSetupResponse struct {
-	Secret    string   `json:"secret"`
-	QRCodeURL string   `json:"qr_code_url"`
-	QRCodeSVG string   `json:"qr_code_svg"`
+	Secret    string `json:"secret"`
+	QRCodeURL string `json:"qr_code_url"`
+	QRCodeSVG string `json:"qr_code_svg"`
 }
 
 // TwoFactorEnableRequest contains the verification code
@@ -75,6 +77,10 @@ func (s *Server) HandleChangePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if authProvider == db.SSOProvider {
+		http.Error(w, "Company SSO accounts sign in through SSO only", http.StatusForbidden)
+		return
+	}
 	hasPassword := authProvider == "password"
 
 	if hasPassword {
