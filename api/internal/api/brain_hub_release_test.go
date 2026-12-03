@@ -330,3 +330,30 @@ func TestBrainHubCacheKeepsTheOtherKind(t *testing.T) {
 		t.Fatalf("client %v hub %v", client, hub)
 	}
 }
+
+// A failing second page keeps the client release and makes the cache retry in a minute, not in ten.
+func TestBrainHubPartialFetchRetriesSoon(t *testing.T) {
+	var calls atomic.Int32
+	gh := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		if r.URL.Query().Get("page") == "2" {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		items := make([]string, brainHubPageSize)
+		for i := range items {
+			items[i] = `{"tag_name":"client-v0.1.` + strconv.Itoa(200-i) + `","assets":[]}`
+		}
+		_, _ = w.Write([]byte("[" + strings.Join(items, ",") + "]"))
+	}))
+	defer gh.Close()
+	c := &brainHubReleaseCache{url: gh.URL + "?per_page=100"}
+	client, hub := c.get(zap.NewNop())
+	if client == nil || hub != nil || c.failedAt.IsZero() {
+		t.Fatalf("client %v hub %v failedAt %v", client, hub, c.failedAt)
+	}
+	c.get(zap.NewNop())
+	if calls.Load() != 2 {
+		t.Errorf("the failure must be remembered for a minute: %d calls", calls.Load())
+	}
+}

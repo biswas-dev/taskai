@@ -94,17 +94,17 @@ func (c *brainHubReleaseCache) get(logger *zap.Logger) (client, hub *BrainHubRel
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	release, hub, err := fetchBrainHubReleases(ctx, url)
-	if err != nil {
-		c.failedAt = now
-		logger.Warn("brain hub release lookup failed", zap.Error(err), zap.Bool("serving_stale", c.release != nil || c.hub != nil))
-		return c.release, c.hub
-	}
-	// A fetch that finds only one kind keeps the other one from before.
+	// A fetch that finds only one kind keeps the other one from before. A partial result is kept too.
 	if release != nil {
 		c.release = release
 	}
 	if hub != nil {
 		c.hub = hub
+	}
+	if err != nil {
+		c.failedAt = now // retry in a minute, not in ten
+		logger.Warn("brain hub release lookup failed", zap.Error(err), zap.Bool("serving_stale", c.release != nil || c.hub != nil))
+		return c.release, c.hub
 	}
 	c.fetchedAt = now
 	return c.release, c.hub
@@ -150,7 +150,7 @@ func fetchBrainHubReleasePage(ctx context.Context, url string) ([]brainHubGitHub
 
 // fetchBrainHubReleases returns the newest client-v release and the newest hub-v release (nil when there is none).
 // It reads pages until it has both or the list ends. Each is picked on its own, so a hub-only answer still gives the
-// hub release. It fails when a page fails before anything was found, or when there is neither.
+// hub release. When a later page fails it returns what it has together with the error. It fails when there is neither.
 func fetchBrainHubReleases(ctx context.Context, url string) (client, hub *BrainHubRelease, err error) {
 	pick := func(releases []brainHubGitHubRelease, prefix string) *BrainHubRelease {
 		for _, r := range releases {
@@ -177,12 +177,13 @@ func fetchBrainHubReleases(ctx context.Context, url string) (client, hub *BrainH
 		if page > 1 {
 			pageURL = fmt.Sprintf("%s%spage=%d", url, sep, page)
 		}
-		releases, err := fetchBrainHubReleasePage(ctx, pageURL)
-		if err != nil {
+		releases, pageErr := fetchBrainHubReleasePage(ctx, pageURL)
+		if pageErr != nil {
 			if page == 1 {
-				return nil, nil, err
+				return nil, nil, pageErr
 			}
-			break // later pages are a bonus: keep what the first pages gave
+			// Keep what the first pages gave, and report the failure so the caller retries soon.
+			return client, hub, pageErr
 		}
 		if client == nil {
 			client = pick(releases, "client-v")
