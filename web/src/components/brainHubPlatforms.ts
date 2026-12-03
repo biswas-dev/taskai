@@ -5,18 +5,19 @@ export interface Platform {
   platform: string // the last part of the stable link
   icon: IconName
   hint: string // the file type of the main button
-  note?: string
+  note: string
   others: { label: string; platform: string }[]
 }
 
 export const PLATFORMS: Platform[] = [
-  { system: 'macOS', platform: 'mac', icon: 'apple', hint: '.zip', others: [] },
-  { system: 'Windows', platform: 'windows', icon: 'windows', hint: '.exe', others: [{ label: '.msi', platform: 'windows-msi' }] },
+  { system: 'macOS', platform: 'mac', icon: 'apple', hint: '.zip', note: 'Not signed. macOS can show a warning at the first start.', others: [] },
+  { system: 'Windows', platform: 'windows', icon: 'windows', hint: '.exe', note: 'Not signed. Windows can show a warning at the first start.', others: [{ label: '.msi', platform: 'windows-msi' }] },
   {
     system: 'Linux',
     platform: 'linux',
     icon: 'linux',
     hint: 'AppImage',
+    note: 'Pick the file type that fits your system.',
     others: [
       { label: '.deb', platform: 'linux-deb' },
       { label: '.rpm', platform: 'linux-rpm' },

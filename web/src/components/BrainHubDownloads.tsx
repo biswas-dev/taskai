@@ -7,12 +7,6 @@ const ring = 'focus-visible:outline focus-visible:outline-2 focus-visible:outlin
 
 const latestUrl = (platform: string) => `${LATEST}/${platform}`
 
-const NOTES: Record<string, string> = {
-  mac: 'Not signed. macOS can show a warning at the first start.',
-  windows: 'Not signed. Windows can show a warning at the first start.',
-  linux: 'Pick the file type that fits your system.',
-}
-
 // showVersion: the Brain Hub page shows the version in its hero instead.
 export default function BrainHubDownloads({ showVersion = true }: { showVersion?: boolean }) {
   const { release, failed } = useBrainHubRelease()
@@ -34,7 +28,7 @@ export default function BrainHubDownloads({ showVersion = true }: { showVersion?
                 <div className="mt-0.5 text-xs font-mono text-dark-text-tertiary">{d.hint}</div>
               </div>
             </div>
-            <p className="mt-3 mb-3 flex-1 text-xs leading-relaxed text-dark-text-tertiary">{d.note ?? NOTES[d.platform]}</p>
+            <p className="mt-3 mb-3 flex-1 text-xs leading-relaxed text-dark-text-tertiary">{d.note}</p>
             {d.others.length > 0 && (
               <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-dark-text-tertiary">
                 {d.others.map(o => (

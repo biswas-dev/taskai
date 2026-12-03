@@ -11,9 +11,8 @@ import { CHIPS, CLIENTS, HUBS, NODES, TOPICS } from './brainHubDiagramData'
 import type { Group, Kind } from './brainHubDiagramData'
 import { makeFlows } from './brainHubFlows'
 import { NARROW, WIDE } from './brainHubLayout'
+import { useReducedMotion } from './brainHubMotion'
 import type { ChipId, Layout } from './brainHubLayout'
-
-const prefersReducedMotion = () => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // The phone drawing has bigger text and stacked hubs. The query is the same one that Tailwind calls "below md".
 const PHONE = '(max-width: 767px)'
@@ -60,7 +59,7 @@ export default function BrainHubDiagram() {
   const stageRef = useRef<HTMLDivElement>(null)
   const phone = usePhone()
   const L: Layout = phone ? NARROW : WIDE
-  const [reduce] = useState(prefersReducedMotion)
+  const reduce = useReducedMotion()
   const [topicId, setTopicId] = useState(TOPICS[0].id)
   const [selected, setSelected] = useState<string | null>(null) // key of a box that was tapped
   const [stepNo, setStepNo] = useState(-1)
@@ -79,6 +78,7 @@ export default function BrainHubDiagram() {
     setRunning(false)
   }
   const go = (i: number, continuous: boolean) => {
+    setSelected(null)
     setStepNo(i)
     setAuto(continuous)
     setRunId(n => n + 1)

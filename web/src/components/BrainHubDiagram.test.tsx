@@ -79,6 +79,16 @@ describe('BrainHubDiagram', () => {
     expect(screen.getAllByText('Sync store')).toHaveLength(2) // the band name and the side label
   })
 
+  it('Play after a tapped box shows the steps again, not the box', () => {
+    render(<BrainHubDiagram />)
+    fireEvent.click(screen.getByRole('button', { name: 'iPhone app, client' }))
+    expect(screen.getByRole('heading', { level: 3, name: 'iPhone app' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+    expect(screen.queryByRole('heading', { level: 3, name: 'iPhone app' })).toBeNull()
+    expect(currentStep()).toHaveTextContent('You type a prompt on the iPhone')
+    expect(screen.getByRole('button', { name: 'Server and client' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
   it('a box is operable with the keyboard', async () => {
     vi.useRealTimers()
     const user = userEvent.setup()
