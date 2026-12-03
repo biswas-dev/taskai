@@ -16,7 +16,7 @@ describe('BrainHubServer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Linux' }))
     expect(document.body).toHaveTextContent('./hub serve')
     expect(document.body).toHaveTextContent('systemctl --user enable --now hub')
-    expect(document.body).toHaveTextContent('curl -fL -o hub https://taskai.cc/api/brain-hub/latest/hub-linux-amd64')
+    expect(document.body).toHaveTextContent('curl -fL -o hub.part https://taskai.cc/api/brain-hub/latest/hub-linux-amd64')
     expect(screen.getByRole('link', { name: /Download/ })).toHaveAttribute('href', expect.stringContaining('/api/brain-hub/latest/hub-linux-amd64'))
   })
 

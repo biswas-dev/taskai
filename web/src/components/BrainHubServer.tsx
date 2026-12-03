@@ -43,9 +43,9 @@ const OSES: Os[] = [
     ok: true,
     lines: [
       '# run these in your home folder',
-      'curl -fL -o hub https://taskai.cc/api/brain-hub/latest/hub-linux-amd64',
+      'curl -fL -o hub.part https://taskai.cc/api/brain-hub/latest/hub-linux-amd64 \\',
+      '  && chmod +x hub.part && mv hub.part hub',
       '# on an ARM computer, use hub-linux-arm64 instead',
-      'chmod +x hub',
       './hub serve',
     ],
     after: 'Open http://127.0.0.1:8787. To keep it running after you log out, press Ctrl+C to stop the test run, then add a user service. The unit below ran on Linux x86_64.',
