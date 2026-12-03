@@ -23,7 +23,7 @@ describe('BrainHubServer', () => {
   it('shows the Windows steps, a copy button and the download link', () => {
     render(<BrainHubServer />)
     fireEvent.click(screen.getByRole('button', { name: 'Windows' }))
-    expect(document.body).toHaveTextContent('Invoke-WebRequest https://taskai.cc/api/brain-hub/latest/hub-windows -OutFile hub.part')
+    expect(document.body).toHaveTextContent('Invoke-WebRequest https://taskai.cc/api/brain-hub/latest/hub-windows -OutFile hub.part -ErrorAction Stop')
     expect(document.body).toHaveTextContent('.\\hub.exe serve')
     expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Download/ })).toHaveAttribute('href', expect.stringContaining('/api/brain-hub/latest/hub-windows'))
