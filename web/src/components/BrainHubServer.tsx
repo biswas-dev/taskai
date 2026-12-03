@@ -14,6 +14,7 @@ interface Os {
   ok: boolean
   lines: string[]
   after: string
+  keep?: string[]
   link?: { href: string; label: string }
 }
 
@@ -41,12 +42,25 @@ const OSES: Os[] = [
     status: 'One file. The server starts on Linux x86_64.',
     ok: true,
     lines: [
+      '# run these in your home folder',
       'curl -fL -o hub https://taskai.cc/api/brain-hub/latest/hub-linux-amd64',
       '# on an ARM computer, use hub-linux-arm64 instead',
       'chmod +x hub',
       './hub serve',
     ],
-    after: 'Open http://127.0.0.1:8787. The Linux file has no launchd jobs: keep it running with systemd or tmux.',
+    after: 'Open http://127.0.0.1:8787. To keep it running after you log out, add a user service. The unit below ran on Linux x86_64.',
+    keep: [
+      'mkdir -p ~/.config/systemd/user',
+      "cat > ~/.config/systemd/user/hub.service <<'EOF'",
+      '[Service]',
+      'ExecStart=%h/hub serve',
+      'Restart=on-failure',
+      '[Install]',
+      'WantedBy=default.target',
+      'EOF',
+      'systemctl --user enable --now hub',
+      'loginctl enable-linger $USER',
+    ],
     link: { href: hubFile('hub-linux-amd64'), label: 'Download' },
   },
   {
@@ -148,13 +162,18 @@ export default function BrainHubServer() {
                   {os.link.label}
                 </a>
               )}
-              {os.ok && <CopyButton key={os.id} text={code} />}
+              {os.ok && <CopyButton key={os.id} text={[code, ...(os.keep ?? [])].join('\n')} />}
             </div>
           </div>
           <pre className="mt-4 flex-1 whitespace-pre-wrap break-all rounded-2xl border border-dark-border-subtle bg-dark-bg-primary p-5 font-mono text-sm leading-7 text-dark-text-primary sm:text-base" tabIndex={0}>
             <code>{code}</code>
           </pre>
           <p className="mt-4 text-base text-dark-text-secondary">{os.after}</p>
+          {os.keep && (
+            <pre className="mt-3 whitespace-pre-wrap break-all rounded-2xl border border-dark-border-subtle bg-dark-bg-primary p-4 font-mono text-sm leading-7 text-dark-text-secondary" tabIndex={0}>
+              <code>{os.keep.join('\n')}</code>
+            </pre>
+          )}
           <p className="mt-3 text-sm text-dark-text-tertiary">
             Code and docs:{' '}
             <a className="text-primary-400 underline underline-offset-2 hover:text-primary-300" href={`${BRAIN_HUB_REPO}/blob/main/docs/getting-started.md`} target="_blank" rel="noopener noreferrer">Getting started on GitHub</a>
