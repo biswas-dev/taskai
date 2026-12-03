@@ -37,12 +37,13 @@ describe('BrainHub', () => {
     expect(screen.getByRole('heading', { level: 3, name: /^Encrypted sync through TaskAI$/ })).toBeInTheDocument()
   })
 
-  it('has one h1, then the download, story, diagram, tiles, connect and license sections in order', () => {
+  it('has one h1, then the download, server, story, diagram, tiles, connect and license sections in order', () => {
     render(<BrainHub />)
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     const h2s = screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent)
     expect(h2s).toEqual([
       'Download the apps',
+      'Run the hub yourself',
       'How it works',
       'Watch the data move',
       'One brain, five superpowers',
