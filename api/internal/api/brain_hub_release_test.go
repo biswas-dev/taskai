@@ -1,9 +1,11 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -11,6 +13,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"go.uber.org/zap"
 )
 
 func TestBrainHubRelease(t *testing.T) {
@@ -283,5 +286,47 @@ func TestBrainHubLatestHubFromGitHub(t *testing.T) {
 	}
 	if got := loc("linux"); got != brainHubReleasesPage {
 		t.Errorf("no client release: %q", got)
+	}
+}
+
+// The hub release can sit behind many newer client releases: the fetch follows the pages.
+func TestBrainHubFetchFollowsPages(t *testing.T) {
+	var calls atomic.Int32
+	gh := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		if r.URL.Query().Get("page") == "2" {
+			_, _ = w.Write([]byte(`[{"tag_name":"hub-v0.1.26","assets":[{"name":"hub-linux-amd64","browser_download_url":"` + brainHubAssetsPrefix + `hub-v0.1.26/hub-linux-amd64"}]}]`))
+			return
+		}
+		items := make([]string, brainHubPageSize)
+		for i := range items {
+			items[i] = `{"tag_name":"client-v0.1.` + strconv.Itoa(200-i) + `","assets":[]}`
+		}
+		_, _ = w.Write([]byte("[" + strings.Join(items, ",") + "]"))
+	}))
+	defer gh.Close()
+
+	client, hub, err := fetchBrainHubReleases(context.Background(), gh.URL+"?per_page=100")
+	if err != nil || client == nil || client.Tag != "client-v0.1.200" {
+		t.Fatalf("client %v, err %v", client, err)
+	}
+	if hub == nil || hub.Tag != "hub-v0.1.26" || len(hub.Assets) != 1 || calls.Load() != 2 {
+		t.Fatalf("hub %v after %d calls", hub, calls.Load())
+	}
+}
+
+// A refresh that finds only one kind keeps the other one from before.
+func TestBrainHubCacheKeepsTheOtherKind(t *testing.T) {
+	gh := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`[{"tag_name":"client-v0.1.34","assets":[]}]`))
+	}))
+	defer gh.Close()
+	c := &brainHubReleaseCache{url: gh.URL}
+	c.release = &BrainHubRelease{Tag: "client-v0.1.33"}
+	c.hub = &BrainHubRelease{Tag: "hub-v0.1.26"}
+	c.fetchedAt = time.Now().Add(-brainHubReleaseTTL - time.Second)
+	client, hub := c.get(zap.NewNop())
+	if client.Tag != "client-v0.1.34" || hub == nil || hub.Tag != "hub-v0.1.26" {
+		t.Fatalf("client %v hub %v", client, hub)
 	}
 }

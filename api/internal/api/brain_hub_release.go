@@ -99,40 +99,60 @@ func (c *brainHubReleaseCache) get(logger *zap.Logger) (client, hub *BrainHubRel
 		logger.Warn("brain hub release lookup failed", zap.Error(err), zap.Bool("serving_stale", c.release != nil || c.hub != nil))
 		return c.release, c.hub
 	}
-	c.release, c.hub, c.fetchedAt = release, hub, now
-	return release, hub
+	// A fetch that finds only one kind keeps the other one from before.
+	if release != nil {
+		c.release = release
+	}
+	if hub != nil {
+		c.hub = hub
+	}
+	c.fetchedAt = now
+	return c.release, c.hub
 }
 
-// fetchBrainHubReleases returns the newest client-v release and the newest hub-v release (nil when there is none).
-// Each is picked on its own, so a hub-only response still gives the hub release. It fails when there is neither.
-func fetchBrainHubReleases(ctx context.Context, url string) (client, hub *BrainHubRelease, err error) {
+// brainHubMaxPages bounds the GitHub paging: a hub-v release can sit behind many newer client-v releases.
+const (
+	brainHubPageSize = 100
+	brainHubMaxPages = 5
+)
+
+type brainHubGitHubRelease struct {
+	TagName    string `json:"tag_name"`
+	Draft      bool   `json:"draft"`
+	Prerelease bool   `json:"prerelease"`
+	Assets     []struct {
+		Name string `json:"name"`
+		URL  string `json:"browser_download_url"`
+	} `json:"assets"`
+}
+
+func fetchBrainHubReleasePage(ctx context.Context, url string) ([]brainHubGitHubRelease, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("User-Agent", "taskai-brain-hub-release")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return nil, nil, fmt.Errorf("github status %d", resp.StatusCode)
+		return nil, fmt.Errorf("github status %d", resp.StatusCode)
 	}
-	var releases []struct {
-		TagName    string `json:"tag_name"`
-		Draft      bool   `json:"draft"`
-		Prerelease bool   `json:"prerelease"`
-		Assets     []struct {
-			Name string `json:"name"`
-			URL  string `json:"browser_download_url"`
-		} `json:"assets"`
-	}
+	var releases []brainHubGitHubRelease
 	if err := json.NewDecoder(io.LimitReader(resp.Body, brainHubMaxBody)).Decode(&releases); err != nil {
-		return nil, nil, fmt.Errorf("decode releases: %w", err)
+		return nil, fmt.Errorf("decode releases: %w", err)
 	}
-	pick := func(prefix string) *BrainHubRelease {
+	return releases, nil
+}
+
+// fetchBrainHubReleases returns the newest client-v release and the newest hub-v release (nil when there is none).
+// It reads pages until it has both or the list ends. Each is picked on its own, so a hub-only answer still gives the
+// hub release. It fails when a page fails before anything was found, or when there is neither.
+func fetchBrainHubReleases(ctx context.Context, url string) (client, hub *BrainHubRelease, err error) {
+	pick := func(releases []brainHubGitHubRelease, prefix string) *BrainHubRelease {
 		for _, r := range releases {
 			if !strings.HasPrefix(r.TagName, prefix) || r.Draft || r.Prerelease {
 				continue
@@ -148,7 +168,32 @@ func fetchBrainHubReleases(ctx context.Context, url string) (client, hub *BrainH
 		}
 		return nil
 	}
-	client, hub = pick("client-v"), pick("hub-v")
+	sep := "?"
+	if strings.Contains(url, "?") {
+		sep = "&"
+	}
+	for page := 1; page <= brainHubMaxPages; page++ {
+		pageURL := url
+		if page > 1 {
+			pageURL = fmt.Sprintf("%s%spage=%d", url, sep, page)
+		}
+		releases, err := fetchBrainHubReleasePage(ctx, pageURL)
+		if err != nil {
+			if page == 1 {
+				return nil, nil, err
+			}
+			break // later pages are a bonus: keep what the first pages gave
+		}
+		if client == nil {
+			client = pick(releases, "client-v")
+		}
+		if hub == nil {
+			hub = pick(releases, "hub-v")
+		}
+		if (client != nil && hub != nil) || len(releases) < brainHubPageSize {
+			break
+		}
+	}
 	if client == nil && hub == nil {
 		return nil, nil, errors.New("no published client-v or hub-v release")
 	}

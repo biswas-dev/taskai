@@ -1748,7 +1748,7 @@ paths:
   /api/brain-hub/latest/{platform}:
     get:
       summary: Latest Brain Hub Download
-      description: A stable link to the newest Brain Hub client file or hub (server) file of one platform. It answers 302 with the file link of the newest published client-v release, or of the newest hub-v release for the hub-* platforms, so the link stays the same when file names or versions change. When the release or the file is not available, it answers 302 to the releases page. Public. It uses the same cache as the release endpoint.
+      description: A stable link to the newest Brain Hub client file or hub (server) file of one platform. It answers 302 with the file link of the newest published client-v release, or of the newest hub-v release for the hub-* platforms, so the link stays the same when file names or versions change. When a client release or file is not available, it answers 302 to the releases page. For a hub-* platform it answers 404 instead, so a script never saves the releases page as a program. Public. It uses the same cache as the release endpoint.
       tags: [Health]
       operationId: getBrainHubLatest
       security: []
