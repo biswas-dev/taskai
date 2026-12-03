@@ -83,7 +83,7 @@ func (c *brainHubReleaseCache) get(logger *zap.Logger) (client, hub *BrainHubRel
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	now := time.Now()
-	if c.release != nil && now.Sub(c.fetchedAt) < brainHubReleaseTTL || now.Sub(c.failedAt) < brainHubRetryAfter {
+	if (c.release != nil || c.hub != nil) && now.Sub(c.fetchedAt) < brainHubReleaseTTL || now.Sub(c.failedAt) < brainHubRetryAfter {
 		return c.release, c.hub
 	}
 	url := c.url
@@ -96,7 +96,7 @@ func (c *brainHubReleaseCache) get(logger *zap.Logger) (client, hub *BrainHubRel
 	release, hub, err := fetchBrainHubReleases(ctx, url)
 	if err != nil {
 		c.failedAt = now
-		logger.Warn("brain hub release lookup failed", zap.Error(err), zap.Bool("serving_stale", c.release != nil))
+		logger.Warn("brain hub release lookup failed", zap.Error(err), zap.Bool("serving_stale", c.release != nil || c.hub != nil))
 		return c.release, c.hub
 	}
 	c.release, c.hub, c.fetchedAt = release, hub, now
@@ -190,6 +190,12 @@ func (s *Server) HandleBrainHubLatest(w http.ResponseWriter, r *http.Request) {
 				break
 			}
 		}
+	}
+	// A hub file is fetched by scripts (curl -fL): an HTML page would be saved as the program. Answer 404 instead.
+	if isHub && target == brainHubReleasesPage {
+		w.Header().Set("Cache-Control", "no-store")
+		respondError(w, http.StatusNotFound, "this hub file is not available yet", "not_found")
+		return
 	}
 	// A fallback to the releases page is not cached: the next request may find the file.
 	if target == brainHubReleasesPage {

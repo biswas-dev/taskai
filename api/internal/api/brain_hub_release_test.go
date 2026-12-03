@@ -230,19 +230,19 @@ func TestBrainHubLatestHubFiles(t *testing.T) {
 		}
 	}
 
-	t.Run("a hub release without the file redirects to the releases page, not cached", func(t *testing.T) {
+	t.Run("a hub release without the file answers 404, not cached, so curl never saves an HTML page", func(t *testing.T) {
 		ts.brainHubRelease.hub = &BrainHubRelease{Tag: "hub-v0.1.20", Assets: []BrainHubAsset{}}
 		rec := serve(ts.Server, "hub-windows")
-		if rec.Code != http.StatusFound || rec.Header().Get("Location") != brainHubReleasesPage || rec.Header().Get("Cache-Control") != "no-store" {
-			t.Errorf("status %d, location %q, cache %q", rec.Code, rec.Header().Get("Location"), rec.Header().Get("Cache-Control"))
+		if rec.Code != http.StatusNotFound || rec.Header().Get("Cache-Control") != "no-store" {
+			t.Errorf("status %d, cache %q", rec.Code, rec.Header().Get("Cache-Control"))
 		}
 	})
 
-	t.Run("no hub release at all redirects to the releases page", func(t *testing.T) {
+	t.Run("no hub release at all answers 404", func(t *testing.T) {
 		ts.brainHubRelease.hub = nil
 		rec := serve(ts.Server, "hub-linux-amd64")
-		if rec.Header().Get("Location") != brainHubReleasesPage {
-			t.Errorf("location %q", rec.Header().Get("Location"))
+		if rec.Code != http.StatusNotFound {
+			t.Errorf("status %d", rec.Code)
 		}
 	})
 }
@@ -250,7 +250,9 @@ func TestBrainHubLatestHubFiles(t *testing.T) {
 // A GitHub answer with only hub-v releases still gives the hub files, and draft, prerelease and foreign links never do.
 func TestBrainHubLatestHubFromGitHub(t *testing.T) {
 	dl := brainHubAssetsPrefix + "hub-v0.1.26/"
+	var calls atomic.Int32
 	gh := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
 		_, _ = w.Write([]byte(`[
 			{"tag_name":"hub-v0.9.0","draft":true,"assets":[{"name":"hub-linux-amd64","browser_download_url":"` + brainHubAssetsPrefix + `hub-v0.9.0/hub-linux-amd64"}]},
 			{"tag_name":"hub-v0.8.0","prerelease":true,"assets":[{"name":"hub-linux-amd64","browser_download_url":"` + brainHubAssetsPrefix + `hub-v0.8.0/hub-linux-amd64"}]},
@@ -273,8 +275,11 @@ func TestBrainHubLatestHubFromGitHub(t *testing.T) {
 	if got := loc("hub-linux-amd64"); got != dl+"hub-linux-amd64" {
 		t.Errorf("hub-linux-amd64: %q", got)
 	}
-	if got := loc("hub-linux-arm64"); got != brainHubReleasesPage {
+	if got := loc("hub-linux-arm64"); got != "" {
 		t.Errorf("a link outside the repository must not be used: %q", got)
+	}
+	if calls.Load() != 1 {
+		t.Errorf("a hub-only answer must be cached: %d GitHub calls", calls.Load())
 	}
 	if got := loc("linux"); got != brainHubReleasesPage {
 		t.Errorf("no client release: %q", got)

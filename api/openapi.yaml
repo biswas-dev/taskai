@@ -1769,7 +1769,7 @@ paths:
             Cache-Control:
               schema: {type: string, example: "public, max-age=300"}
         "404":
-          description: Unknown platform
+          description: Unknown platform, or a hub-* file that is not available (a script must never save the releases page as a program)
           content:
             application/json:
               schema:
