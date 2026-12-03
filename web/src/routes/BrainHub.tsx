@@ -5,6 +5,7 @@ import BrainHubConnect from '../components/BrainHubConnect'
 import BrainHubDiagram from '../components/BrainHubDiagram'
 import BrainHubDownloads from '../components/BrainHubDownloads'
 import BrainHubHeroArt from '../components/BrainHubHeroArt'
+import BrainHubServer from '../components/BrainHubServer'
 import BrainHubStoryboard from '../components/BrainHubStoryboard'
 import BrainHubTiles from '../components/BrainHubTiles'
 import SiteNav from '../components/SiteNav'
@@ -80,14 +81,19 @@ export default function BrainHub() {
               <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
                 <h2 id="brain-hub-download" className="text-xl font-semibold">Download the apps</h2>
                 <p className="text-sm text-dark-text-tertiary">
-                  The app connects to your hub. To install the hub itself, read{' '}
-                  <a className={linkClass} href={`${REPO}/blob/main/docs/getting-started.md`} target="_blank" rel="noopener noreferrer">Getting started</a>.
+                  The apps connect to your own hub.{' '}
+                  <a className={linkClass} href="#brain-hub-server">Run the hub</a>.
                 </p>
               </div>
               <BrainHubDownloads showVersion={false} />
             </section>
           </div>
         </header>
+
+        <section aria-labelledby="brain-hub-server-title" id="brain-hub-server" className={`${shell} scroll-mt-20 pt-16 md:pt-24`}>
+          <Heading id="brain-hub-server-title" eyebrow="The server" sub="The apps are only windows. The hub does the work, and its code is on GitHub.">Run the hub yourself</Heading>
+          <BrainHubServer />
+        </section>
 
         <section aria-labelledby="brain-hub-how" className={`${shell} pt-16 md:pt-24`}>
           <Heading id="brain-hub-how" eyebrow="The idea">How it works</Heading>
