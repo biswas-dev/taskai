@@ -267,7 +267,7 @@ func (db *DB) Company(ctx context.Context, teamID, viewerID int64) (name string,
 		SELECT u.id, COALESCE(u.name, ''), u.email, COALESCE(u.avatar_url, ''), 'member', TRUE, TRUE, FALSE
 		FROM users u JOIN oauth_providers op ON op.user_id = u.id AND op.provider = ?
 		WHERE u.sso_disabled_at IS NOT NULL AND u.deleted_at IS NULL
-		  AND NOT EXISTS (SELECT 1 FROM team_members tm WHERE tm.team_id = ? AND tm.user_id = u.id)
+		  AND NOT EXISTS (SELECT 1 FROM team_members tm WHERE tm.team_id = ? AND tm.user_id = u.id AND tm.status = 'active')
 	) people
 	ORDER BY disabled, CASE role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END, lower(CASE WHEN name = '' THEN email ELSE name END)`), SSOProvider, teamID, SSOProvider, teamID)
 	if err != nil {
