@@ -21,7 +21,7 @@ describe('Landing', () => {
     const section = screen.getByRole('region', { name: 'Brain Hub makes your coding agents faster with TaskAI' })
     expect(section).toHaveAttribute('id', 'brain-hub')
     expect(section.nextElementSibling?.tagName).toBe('FOOTER')
-    for (const title of ['One set of skills for every CLI', 'Many hubs, many machines', 'Shared agent memory', 'Encrypted sync through TaskAI (in progress)', 'Activity tracker and insights', 'Reviews on every change', 'Desktop apps']) {
+    for (const title of ['Terminals on many machines', 'Shared memory', 'Shared skills', 'Strict rules', 'Encrypted sync through TaskAI (in progress)', 'Tasks in TaskAI', 'Activity tracker and insights', 'Desktop and phone apps']) {
       expect(screen.getByRole('heading', { level: 3, name: title })).toBeInTheDocument()
     }
     for (const system of ['macOS', 'Windows', 'Linux', 'Android', 'iPhone and iPad']) {

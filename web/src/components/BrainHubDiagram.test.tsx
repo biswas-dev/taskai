@@ -112,17 +112,17 @@ describe('BrainHubDiagram', () => {
     const { container } = render(<BrainHubDiagram />)
     const toggle = screen.getByRole('button', { name: 'Live traffic lines' })
     expect(toggle).toHaveAttribute('aria-pressed', 'true')
-    expect(container.querySelector('svg')).toHaveClass('bh-live')
+    expect(container.querySelector('svg.bh-svg')).toHaveClass('bh-live')
     fireEvent.click(toggle)
     expect(toggle).toHaveAttribute('aria-pressed', 'false')
-    expect(container.querySelector('svg')).not.toHaveClass('bh-live')
+    expect(container.querySelector('svg.bh-svg')).not.toHaveClass('bh-live')
   })
 
   it('respects prefers-reduced-motion: the line motion starts off', () => {
     vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: true }))
     const { container } = render(<BrainHubDiagram />)
     expect(screen.getByRole('button', { name: 'Live traffic lines' })).toHaveAttribute('aria-pressed', 'false')
-    expect(container.querySelector('svg')).not.toHaveClass('bh-live')
+    expect(container.querySelector('svg.bh-svg')).not.toHaveClass('bh-live')
   })
 
   it('stops the animation frame when it unmounts', () => {
@@ -132,5 +132,72 @@ describe('BrainHubDiagram', () => {
     act(() => { vi.advanceTimersByTime(1500) })
     unmount()
     expect(cancel).toHaveBeenCalled()
+  })
+
+  it('uses the phone drawing with a narrow canvas on a small screen', () => {
+    vi.stubGlobal('matchMedia', vi.fn().mockImplementation((q: string) => ({ matches: q.includes('max-width'), addEventListener: vi.fn(), removeEventListener: vi.fn() })))
+    const { container } = render(<BrainHubDiagram />)
+    const svg = container.querySelector('svg.bh-svg')
+    expect(svg).toHaveClass('bh-narrow')
+    // A phone is about 340 px wide, so a drawing that is 320 units wide shows its text near 1:1.
+    expect(svg?.getAttribute('viewBox')).toBe('0 0 320 630')
+  })
+
+  it('uses the wide drawing on a large screen', () => {
+    vi.stubGlobal('matchMedia', vi.fn().mockImplementation(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })))
+    const { container } = render(<BrainHubDiagram />)
+    expect(container.querySelector('svg.bh-svg')).toHaveClass('bh-wide')
+  })
+
+  it('draws the five client icons and a server glyph on each hub, hidden from screen readers', () => {
+    const { container } = render(<BrainHubDiagram />)
+    expect(container.querySelectorAll('svg.bh-svg svg[aria-hidden="true"]').length).toBeGreaterThanOrEqual(5 + 3 + 1)
+  })
+
+  describe('autoplay', () => {
+    let observers: { cb: IntersectionObserverCallback; disconnect: ReturnType<typeof vi.fn> }[]
+    beforeEach(() => {
+      observers = []
+      vi.stubGlobal('IntersectionObserver', class {
+        disconnect = vi.fn()
+        constructor(cb: IntersectionObserverCallback) { observers.push({ cb, disconnect: this.disconnect }) }
+        observe() {}
+      })
+    })
+    const enter = () => act(() => { observers[0].cb([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver) })
+
+    it('plays the first topic once when the drawing scrolls into view', () => {
+      vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false }))
+      render(<BrainHubDiagram />)
+      expect(currentStep()).toBeNull()
+      enter()
+      expect(currentStep()).toHaveTextContent('You type a prompt on the iPhone')
+      expect(observers[0].disconnect).toHaveBeenCalled()
+      // It runs to the end and stops there.
+      for (let i = 0; i < 60; i++) act(() => { vi.advanceTimersByTime(500) }) // each step starts in a new render
+      expect(currentStep()).toHaveTextContent('The app draws the screen')
+      expect(screen.getByRole('button', { name: 'Play again' })).toBeInTheDocument()
+    })
+
+    it('does not play for a visitor who asks for less motion', () => {
+      vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: true }))
+      render(<BrainHubDiagram />)
+      expect(observers).toHaveLength(0)
+    })
+
+    it('does not play after the visitor has picked another idea', () => {
+      vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false }))
+      render(<BrainHubDiagram />)
+      fireEvent.click(screen.getByRole('button', { name: 'Shared memory' }))
+      enter()
+      expect(currentStep()).toBeNull()
+    })
+
+    it('disconnects the observer when it unmounts', () => {
+      vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false }))
+      const { unmount } = render(<BrainHubDiagram />)
+      unmount()
+      expect(observers[0].disconnect).toHaveBeenCalled()
+    })
   })
 })

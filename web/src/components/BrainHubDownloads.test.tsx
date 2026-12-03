@@ -95,4 +95,21 @@ describe('BrainHubDownloads', () => {
     render(<BrainHubDownloads />)
     await waitFor(() => expect(screen.getByRole('status')).toBeInTheDocument())
   })
+
+  it('hides the version line when the page shows it elsewhere', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve(release) })
+    vi.stubGlobal('fetch', fetchMock)
+    render(<BrainHubDownloads showVersion={false} />)
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    await Promise.resolve()
+    expect(screen.queryByText(/Version 0\.1\.17/)).toBeNull()
+  })
+
+  it('has a card with an icon and a file type for each system', () => {
+    vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise(() => {})))
+    const { container } = render(<BrainHubDownloads />)
+    expect(container.querySelectorAll('li')).toHaveLength(5)
+    expect(container.querySelectorAll('li svg[aria-hidden="true"]').length).toBeGreaterThanOrEqual(10)
+    for (const hint of ['.zip', '.exe', 'AppImage', '.apk', '.ipa']) expect(screen.getByText(hint)).toBeInTheDocument()
+  })
 })

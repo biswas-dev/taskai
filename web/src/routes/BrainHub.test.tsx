@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import BrainHub from './BrainHub'
 
 let pathname = '/brain-hub'
@@ -35,6 +35,50 @@ describe('BrainHub', () => {
     expect(screen.getByRole('link', { name: 'Download for Android' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Download for iPhone and iPad' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 3, name: /Encrypted sync through TaskAI \(in progress\)/ })).toBeInTheDocument()
+  })
+
+  it('has one h1, then the download, diagram, feature, connect and license sections in order', () => {
+    render(<BrainHub />)
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    const h2s = screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent)
+    expect(h2s).toEqual([
+      'Download the apps',
+      'How the server and the apps fit together',
+      'How Brain Hub and TaskAI make development faster',
+      'Connect Brain Hub to TaskAI',
+      'License',
+    ])
+    expect(screen.getByRole('heading', { level: 3, name: 'Server: the hub' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 3, name: 'Client: the app' })).toBeInTheDocument()
+  })
+
+  it('shows five platform cards with a hidden icon and a text label, linked to the stable paths', () => {
+    render(<BrainHub />)
+    const cards = within(screen.getByRole('region', { name: 'Download the apps' })).getAllByRole('listitem')
+    expect(cards).toHaveLength(5)
+    const expected: [string, string][] = [['macOS', 'mac'], ['Windows', 'windows'], ['Linux', 'linux'], ['Android', 'android'], ['iPhone and iPad', 'ios']]
+    expected.forEach(([system, platform], i) => {
+      expect(cards[i]).toHaveTextContent(system)
+      expect(cards[i].querySelector('svg[aria-hidden="true"]')).not.toBeNull()
+      expect(within(cards[i]).getByRole('link', { name: `Download for ${system}` })).toHaveAttribute('href', `/api/brain-hub/latest/${platform}`)
+    })
+    expect(screen.getByText('Signed. Android asks you to allow installs from this source.')).toBeInTheDocument()
+    expect(screen.getByText('Sideload. A free Apple ID signature lasts 7 days.')).toBeInTheDocument()
+  })
+
+  it('shows the version badge from the release call', async () => {
+    vi.resetModules()
+    const Fresh = (await import('./BrainHub')).default
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ tag: 'client-v0.1.32', version: '0.1.32', assets: [] }) }))
+    render(<Fresh />)
+    await waitFor(() => expect(screen.getByText('Version 0.1.32')).toBeInTheDocument())
+  })
+
+  it('keeps the connect steps and the in-progress label of the encrypted sync', () => {
+    render(<BrainHub />)
+    expect(screen.getByText('In TaskAI, open Settings and make an API key.')).toBeInTheDocument()
+    expect(screen.getByText('hub memory key set')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 3, name: 'Shared memory' })).toBeInTheDocument()
   })
 
   it('shows its own top bar on the public page only', () => {
