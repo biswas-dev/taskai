@@ -18,7 +18,7 @@ interface Os {
   link?: { href: string; label: string }
 }
 
-// Mac and Linux are what the hub runs on today. The Windows source does not build yet (it needs a port of the process and terminal code).
+// The hub runs on Mac, Linux and Windows. Windows has only an x86_64 file (hub-v0.1.27 and later).
 const OSES: Os[] = [
   {
     id: 'mac',
@@ -67,14 +67,16 @@ const OSES: Os[] = [
     id: 'windows',
     name: 'Windows',
     icon: 'windows',
-    status: 'Runs natively, no WSL. Tested on Windows 11. The file comes with the next hub release.',
-    ok: false,
+    status: 'Runs natively, no WSL. One file. Tested on Windows 11 x86_64.',
+    ok: true,
     lines: [
-      '# Windows 10 1809 or newer. Terminals use ConPTY.',
-      '# When the file is released it will be hub-windows-amd64.exe:',
-      '.\\hub-windows-amd64.exe serve',
+      '# Windows 10 1809 or newer. Run these in PowerShell, in your home folder.',
+      'Invoke-WebRequest https://taskai.cc/api/brain-hub/latest/hub-windows -OutFile hub.part',
+      'Move-Item hub.part hub.exe -Force',
+      '.\\hub.exe serve',
     ],
-    after: 'Until then, run the hub on a Mac or a Linux machine and connect the Windows app to it.',
+    after: 'Open http://127.0.0.1:8787. Press Ctrl+C to stop it. Terminals use ConPTY. On Windows on Arm, the same file runs.',
+    link: { href: hubFile('hub-windows'), label: 'Download' },
   },
 ]
 
