@@ -1,6 +1,7 @@
 import { useState, FormEvent, useEffect } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../state/AuthContext'
+import { safeNext } from '../lib/sso'
 import { validateLoginForm } from '../lib/validation'
 import Card, { CardHeader, CardBody } from '../components/ui/Card'
 import TextInput from '../components/ui/TextInput'
@@ -15,7 +16,7 @@ export default function Login() {
   const { login, error, loading, clearError, user } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const redirectTo = searchParams.get('redirect')
+  const redirectTo = safeNext(searchParams.get('next')) || searchParams.get('redirect')
   const oauthError = searchParams.get('oauth_error')
 
   // Redirect if already logged in
@@ -169,7 +170,7 @@ export default function Login() {
 
             <div className="mt-4 flex flex-col gap-3">
               <a
-                href="/api/auth/sso"
+                href={`/api/auth/sso${safeNext(searchParams.get('next')) ? `?next=${encodeURIComponent(safeNext(searchParams.get('next')) as string)}` : ''}`}
                 className="flex items-center justify-center gap-3 px-4 py-2.5 rounded-lg border border-primary-500/40 bg-dark-bg-primary hover:bg-dark-bg-tertiary transition-colors text-sm text-dark-text-secondary"
               >
                 Sign in with AI Agent Lens

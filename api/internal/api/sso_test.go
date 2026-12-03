@@ -177,12 +177,12 @@ func member(sub, email string, groups ...any) map[string]any {
 
 func tokenUser(t *testing.T, location string) int64 {
 	t.Helper()
-	_, fragment, ok := strings.Cut(location, "#token=")
-	if !ok || !strings.HasPrefix(location, "https://taskai.test/oauth/callback#") {
+	page, fragment, ok := strings.Cut(location, "#")
+	params, err := url.ParseQuery(fragment)
+	if !ok || err != nil || page != "https://taskai.test/oauth/callback" || params.Get("sso") != "1" || params.Get("token") == "" {
 		t.Fatalf("expected signed-in redirect, got %q", location)
 	}
-	raw, _ := url.QueryUnescape(fragment)
-	claims, err := auth.ValidateToken(raw, "test-secret-key")
+	claims, err := auth.ValidateToken(params.Get("token"), "test-secret-key")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -363,8 +363,9 @@ func TestSSODisabledAccountLosesJWTAndAPIKeyEvenAsProjectOwner(t *testing.T) {
 	ctx := context.Background()
 	location := f.login(t, member("sub-greg", "greg@aiagentlens.com"), nil)
 	greg := tokenUser(t, location)
-	_, fragment, _ := strings.Cut(location, "#token=")
-	jwtToken, _ := url.QueryUnescape(fragment)
+	_, fragment, _ := strings.Cut(location, "#")
+	params, _ := url.ParseQuery(fragment)
+	jwtToken := params.Get("token")
 	// Greg owns a company project, so membership removal alone would not end his access.
 	insertID(t, f.ts, `INSERT INTO projects (owner_id, name, team_id, shared_with_team) VALUES (?, 'Greg project', ?, TRUE) RETURNING id`, greg, f.teamID)
 	key, err := f.ts.DB.CreateAPIKey(ctx, greg, "cli", nil)
@@ -505,8 +506,9 @@ func TestSSODisabledAccountLosesWebSockets(t *testing.T) {
 	f.ts.SetCollabManager(collab.NewManager(ctx, zaptest.NewLogger(t)))
 	location := f.login(t, member("sub-greg", "greg@aiagentlens.com"), nil)
 	tokenUser(t, location)
-	_, fragment, _ := strings.Cut(location, "#token=")
-	jwtToken, _ := url.QueryUnescape(fragment)
+	_, fragment, _ := strings.Cut(location, "#")
+	params, _ := url.ParseQuery(fragment)
+	jwtToken := params.Get("token")
 	srv := httptest.NewServer(http.HandlerFunc(f.ts.HandleUserWebSocket))
 	defer srv.Close()
 	wsURL := "ws" + strings.TrimPrefix(srv.URL, "http") + "/?token=" + url.QueryEscape(jwtToken)
@@ -634,4 +636,184 @@ func TestOwnerSetRoleSurvivesSSOSync(t *testing.T) {
 	if _, project := f.roles(t, gary); project != "viewer" {
 		t.Fatalf("SSO sync overwrote a role set by the owner: %q", project)
 	}
+}
+
+func TestSSODirectoryPreCreatesCompanyMembers(t *testing.T) {
+	f := newSSOFixture(t)
+	ctx := context.Background()
+	insertID(t, f.ts, `INSERT INTO users (email, password_hash) VALUES ('taken@aiagentlens.com', 'x') RETURNING id`)
+	f.idp.users = []map[string]any{
+		{"uid": "sub-gary", "email": "gary@aiagentlens.com", "name": "Gary Zeng", "is_active": true, "groups_obj": []map[string]string{{"name": "Company admins"}}, "attributes": map[string]any{"avatar": "https://hub.aiagentlens.com/avatars/gary.png"}},
+		{"uid": "sub-nakul", "email": "nakul@aiagentlens.com", "name": "Nakul", "is_active": true, "attributes": map[string]any{"avatar": "https://evil.example/x.png"}},
+		{"uid": "sub-off", "email": "off@aiagentlens.com", "is_active": false},
+		{"uid": "sub-out", "email": "out@example.com", "is_active": true},
+		{"uid": "sub-taken", "email": "taken@aiagentlens.com", "is_active": true},
+		{"uid": "", "email": "nouid@aiagentlens.com", "is_active": true},
+	}
+	for range 2 { // a second run changes nothing
+		if err := f.sso.SyncDirectory(ctx, "directory-token"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	type row struct {
+		id             int64
+		name, avatar   string
+		team, provider string
+	}
+	get := func(email string) (r row) {
+		_ = f.ts.DB.QueryRowContext(ctx, f.ts.DB.Rebind(`SELECT u.id, COALESCE(u.name,''), COALESCE(u.avatar_url,''), COALESCE(tm.role,''), u.auth_provider FROM users u
+			LEFT JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ? WHERE u.email = ?`), f.teamID, email).Scan(&r.id, &r.name, &r.avatar, &r.team, &r.provider)
+		return r
+	}
+	if g := get("gary@aiagentlens.com"); g.team != "admin" || g.name != "Gary Zeng" || g.avatar != "https://hub.aiagentlens.com/avatars/gary.png" || g.provider != db.SSOProvider {
+		t.Fatalf("gary = %+v", g)
+	}
+	if n := get("nakul@aiagentlens.com"); n.team != "member" || n.avatar != "" {
+		t.Fatalf("nakul = %+v (a picture from another site must be dropped)", n)
+	}
+	for _, email := range []string{"off@aiagentlens.com", "out@example.com", "nouid@aiagentlens.com"} {
+		if r := get(email); r.id != 0 {
+			t.Fatalf("%s was created", email)
+		}
+	}
+	if r := get("taken@aiagentlens.com"); r.team != "" || r.provider == db.SSOProvider {
+		t.Fatal("an existing local account was linked by email")
+	}
+	var users int
+	_ = f.ts.DB.QueryRowContext(ctx, `SELECT count(*) FROM users`).Scan(&users)
+	if users != 4 { // owner, taken, gary, nakul
+		t.Fatalf("users = %d", users)
+	}
+	// First sign-in finds the pre-created account by subject.
+	if id := tokenUser(t, f.login(t, member("sub-gary", "gary@aiagentlens.com", "Company admins"), nil)); id != get("gary@aiagentlens.com").id {
+		t.Fatal("sign-in did not use the pre-created account")
+	}
+}
+
+func TestSSOSafeNext(t *testing.T) {
+	for raw, want := range map[string]string{
+		"/app/projects/12?tab=wiki&page=484": "/app/projects/12?tab=wiki&page=484",
+		"/app":                               "/app", "": "", "//evil.example/x": "", "https://evil.example": "", "/api/auth/sso": "",
+		"/oauth/callback": "", "/\\evil.example": "", "app": "", "/a\r\nb": "", "/\t/evil.example": "",
+	} {
+		if got := safeNext(raw); got != want {
+			t.Errorf("safeNext(%q) = %q, want %q", raw, got, want)
+		}
+	}
+}
+
+func TestSSOSilentStartAndReturnPath(t *testing.T) {
+	f := newSSOFixture(t)
+	start := httptest.NewRecorder()
+	f.sso.HandleStart(start, httptest.NewRequest(http.MethodGet, "/api/auth/sso?silent=1&next="+url.QueryEscape("/app/projects/12?tab=wiki"), nil))
+	authURL, _ := url.Parse(start.Header().Get("Location"))
+	if authURL.Query().Get("prompt") != "none" {
+		t.Fatal("silent start did not send prompt=none")
+	}
+	// The provider answers login_required: back to the login page, no error shown.
+	req := httptest.NewRequest(http.MethodGet, "/api/auth/sso/callback?error=login_required&state="+url.QueryEscape(authURL.Query().Get("state")), nil)
+	for _, c := range start.Result().Cookies() {
+		req.AddCookie(c)
+	}
+	rec := httptest.NewRecorder()
+	f.sso.HandleCallback(rec, req)
+	if loc := rec.Header().Get("Location"); loc != "https://taskai.test/login?next="+url.QueryEscape("/app/projects/12?tab=wiki") {
+		t.Fatalf("silent failure went to %q", loc)
+	}
+	// A normal sign-in with next returns the user to that page.
+	loc := f.login(t, member("sub-gary", "gary@aiagentlens.com"), nil)
+	if strings.Contains(loc, "next=") {
+		t.Fatal("next added without being asked")
+	}
+	nf := newSSOFixture(t)
+	s2 := httptest.NewRecorder()
+	nf.sso.HandleStart(s2, httptest.NewRequest(http.MethodGet, "/api/auth/sso?next=%2Fapp%2Fcompany", nil))
+	u2, _ := url.Parse(s2.Header().Get("Location"))
+	if u2.Query().Get("prompt") != "" {
+		t.Fatal("interactive start sent prompt")
+	}
+	nf.idp.nonce, nf.idp.claims = u2.Query().Get("nonce"), member("sub-gary", "gary@aiagentlens.com")
+	r2 := httptest.NewRequest(http.MethodGet, "/api/auth/sso/callback?code=c&state="+url.QueryEscape(u2.Query().Get("state")), nil)
+	for _, c := range s2.Result().Cookies() {
+		r2.AddCookie(c)
+	}
+	w2 := httptest.NewRecorder()
+	nf.sso.HandleCallback(w2, r2)
+	if loc := w2.Header().Get("Location"); !strings.Contains(loc, "#sso=1&token=") || !strings.HasSuffix(loc, "&next="+url.QueryEscape("/app/company")) {
+		t.Fatalf("return path lost: %q", loc)
+	}
+}
+
+func TestSSOCompanyPageListsMembersForMembersOnly(t *testing.T) {
+	f := newSSOFixture(t)
+	gary := tokenUser(t, f.login(t, member("sub-gary", "gary@aiagentlens.com"), nil))
+	f.idp.users = []map[string]any{{"uid": "sub-nakul", "email": "nakul@aiagentlens.com", "name": "Nakul", "is_active": true}, {"uid": "sub-gary", "email": "gary@aiagentlens.com", "is_active": true}}
+	if err := f.sso.SyncDirectory(context.Background(), "directory-token"); err != nil {
+		t.Fatal(err)
+	}
+	outsider := insertID(t, f.ts, `INSERT INTO users (email, password_hash) VALUES ('other@example.com', 'x') RETURNING id`)
+	call := func(userID int64) *httptest.ResponseRecorder {
+		rec, req := f.ts.MakeAuthRequest(t, http.MethodGet, "/api/company", nil, userID, nil)
+		f.sso.HandleCompany(rec, req)
+		return rec
+	}
+	if rec := call(outsider); rec.Code != http.StatusNotFound {
+		t.Fatalf("outsider read the company: %d", rec.Code)
+	}
+	rec := call(gary)
+	var body struct {
+		Members []struct {
+			Email, Role, Status string
+			ViaSSO              bool `json:"via_sso"`
+		}
+		Projects []struct{ Name string }
+	}
+	if rec.Code != 200 || json.Unmarshal(rec.Body.Bytes(), &body) != nil {
+		t.Fatalf("company page: %d %s", rec.Code, rec.Body.String())
+	}
+	status := map[string]string{}
+	for _, m := range body.Members {
+		status[m.Email] = m.Status
+	}
+	if len(body.Members) != 3 || status["nakul@aiagentlens.com"] != "not_signed_in" || len(body.Projects) != 1 || body.Projects[0].Name != "Engineering" {
+		t.Fatalf("company page body: %+v", body)
+	}
+	// A member disabled in SSO loses access but stays visible as disabled.
+	f.idp.users = []map[string]any{{"uid": "sub-nakul", "email": "nakul@aiagentlens.com", "is_active": false}, {"uid": "sub-gary", "email": "gary@aiagentlens.com", "is_active": true}}
+	if err := f.sso.SyncDirectory(context.Background(), "directory-token"); err != nil {
+		t.Fatal(err)
+	}
+	rec = call(gary)
+	body.Members = nil
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	status = map[string]string{}
+	for _, m := range body.Members {
+		status[m.Email] = m.Status
+	}
+	if status["nakul@aiagentlens.com"] != "disabled" || len(body.Members) != 3 {
+		t.Fatalf("disabled member not listed as disabled: %+v", body.Members)
+	}
+}
+
+func TestSSOLongReturnPathStillSignsIn(t *testing.T) {
+	f := newSSOFixture(t)
+	long := "/app?" + strings.Repeat("x=1&", 200)
+	start := httptest.NewRecorder()
+	f.sso.HandleStart(start, httptest.NewRequest(http.MethodGet, "/api/auth/sso?next="+url.QueryEscape(long), nil))
+	for _, c := range start.Result().Cookies() {
+		if c.Name == ssoCookie && len(c.Value) > ssoCookieMax {
+			t.Fatalf("flow cookie %d bytes", len(c.Value))
+		}
+	}
+	authURL, _ := url.Parse(start.Header().Get("Location"))
+	f.idp.nonce, f.idp.claims = authURL.Query().Get("nonce"), member("sub-gary", "gary@aiagentlens.com")
+	req := httptest.NewRequest(http.MethodGet, "/api/auth/sso/callback?code=c&state="+url.QueryEscape(authURL.Query().Get("state")), nil)
+	for _, c := range start.Result().Cookies() {
+		req.AddCookie(c)
+	}
+	rec := httptest.NewRecorder()
+	f.sso.HandleCallback(rec, req)
+	tokenUser(t, rec.Header().Get("Location")) // signed in, landing on /app
 }

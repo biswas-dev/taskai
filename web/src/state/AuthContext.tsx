@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
 import { api, User, SignupRequest, LoginRequest } from '../lib/api'
+import { forgetCompanySSO } from '../lib/sso'
 
 interface AuthContextType {
   user: User | null
@@ -69,6 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   const logout = () => {
+    forgetCompanySSO()
     api.logout()
     setUser(null)
     setError(null)

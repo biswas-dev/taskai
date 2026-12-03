@@ -434,6 +434,14 @@ func main() {
 			} else {
 				// The login page always shows the SSO button; explain instead of a 404.
 				r.Get("/sso", func(w http.ResponseWriter, r *http.Request) {
+					if r.URL.Query().Get("silent") == "1" { // quiet fallback, as when there is no SSO session
+						target := strings.TrimRight(cfg.AppURL, "/") + "/login"
+						if next := api.SafeNext(r.URL.Query().Get("next")); next != "" {
+							target += "?next=" + url.QueryEscape(next)
+						}
+						http.Redirect(w, r, target, http.StatusFound)
+						return
+					}
 					http.Redirect(w, r, strings.TrimRight(cfg.AppURL, "/")+"/login?oauth_error="+url.QueryEscape("Company sign-in is not set up on this server."), http.StatusFound)
 				})
 			}
@@ -485,6 +493,9 @@ func main() {
 			r.Use(server.APIRequestLogger)
 
 			r.Get("/me", server.HandleMe)
+			if sso != nil {
+				r.Get("/company", sso.HandleCompany)
+			}
 			r.Patch("/me", server.HandleUpdateProfile)
 
 			// Project routes
