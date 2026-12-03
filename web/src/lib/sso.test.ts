@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { canTrySilentSSO, rememberCompanySSO, safeNext, startSilentSSO } from './sso'
+import { vi } from 'vitest'
+import { canTrySilentSSO, forgetCompanySSO, rememberCompanySSO, safeNext, startSilentSSO } from './sso'
 
 describe('company SSO helpers', () => {
   beforeEach(() => {
@@ -30,5 +31,21 @@ describe('company SSO helpers', () => {
 
   it('tries when a Hub link asks with ?sso=1', () => {
     expect(canTrySilentSSO('?sso=1')).toBe(true)
+  })
+
+  it('stops silent SSO after sign-out', () => {
+    rememberCompanySSO()
+    forgetCompanySSO()
+    expect(canTrySilentSSO('')).toBe(false)
+  })
+
+  it('never tries without a working per-tab guard', () => {
+    rememberCompanySSO()
+    const spy = vi.spyOn(sessionStorage, 'setItem').mockImplementation(() => { throw new Error('blocked') })
+    try {
+      expect(canTrySilentSSO('?sso=1')).toBe(false)
+    } finally {
+      spy.mockRestore()
+    }
   })
 })

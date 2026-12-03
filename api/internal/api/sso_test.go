@@ -779,3 +779,24 @@ func TestSSOCompanyPageListsMembersForMembersOnly(t *testing.T) {
 		t.Fatalf("company page body: %+v", body)
 	}
 }
+
+func TestSSOLongReturnPathStillSignsIn(t *testing.T) {
+	f := newSSOFixture(t)
+	long := "/app?" + strings.Repeat("x=1&", 200)
+	start := httptest.NewRecorder()
+	f.sso.HandleStart(start, httptest.NewRequest(http.MethodGet, "/api/auth/sso?next="+url.QueryEscape(long), nil))
+	for _, c := range start.Result().Cookies() {
+		if c.Name == ssoCookie && len(c.Value) > ssoCookieMax {
+			t.Fatalf("flow cookie %d bytes", len(c.Value))
+		}
+	}
+	authURL, _ := url.Parse(start.Header().Get("Location"))
+	f.idp.nonce, f.idp.claims = authURL.Query().Get("nonce"), member("sub-gary", "gary@aiagentlens.com")
+	req := httptest.NewRequest(http.MethodGet, "/api/auth/sso/callback?code=c&state="+url.QueryEscape(authURL.Query().Get("state")), nil)
+	for _, c := range start.Result().Cookies() {
+		req.AddCookie(c)
+	}
+	rec := httptest.NewRecorder()
+	f.sso.HandleCallback(rec, req)
+	tokenUser(t, rec.Header().Get("Location")) // signed in, landing on /app
+}

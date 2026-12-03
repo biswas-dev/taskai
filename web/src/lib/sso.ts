@@ -13,14 +13,21 @@ function read(storage: Storage | undefined, key: string): string | null {
   }
 }
 
-function write(storage: Storage | undefined, key: string, value: string | null) {
+function write(storage: Storage | undefined, key: string, value: string | null): boolean {
   try {
-    if (!storage) return
+    if (!storage) return false
     if (value === null) storage.removeItem(key)
     else storage.setItem(key, value)
+    return true
   } catch {
-    // storage blocked: silent SSO simply does not run
+    return false
   }
+}
+
+/** The per-tab guard needs session storage; without it, silent SSO never runs. */
+function tabGuardWorks(): boolean {
+  const probe = TRIED + '_probe'
+  return write(globalThis.sessionStorage, probe, '1') && write(globalThis.sessionStorage, probe, null)
 }
 
 /** safeNext keeps only an in-app path, so a return can never leave TaskAI. */
@@ -44,7 +51,13 @@ export function rememberCompanySSO() {
 export function canTrySilentSSO(search: string): boolean {
   const asked = new URLSearchParams(search).get('sso') === '1'
   if (!asked && read(globalThis.localStorage, HINT) !== '1') return false
-  return read(globalThis.sessionStorage, TRIED) !== '1'
+  return tabGuardWorks() && read(globalThis.sessionStorage, TRIED) !== '1'
+}
+
+/** forgetCompanySSO runs on sign-out, so silent SSO does not sign the user straight back in. */
+export function forgetCompanySSO() {
+  write(globalThis.localStorage, HINT, null)
+  write(globalThis.sessionStorage, TRIED, '1')
 }
 
 /** startSilentSSO records the try for this tab and returns the SSO URL. */

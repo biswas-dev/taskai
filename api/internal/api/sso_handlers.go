@@ -155,9 +155,12 @@ func (h *SSO) HandleStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	flow := ssoFlow{State: randomString(), Nonce: randomString(), Verifier: oauth2.GenerateVerifier(), Issued: time.Now(), Next: next, Silent: silent}
-	data, _ := json.Marshal(flow)
-	payload := base64.RawURLEncoding.EncodeToString(data)
-	h.setFlowCookie(w, payload+"."+h.sign(payload), int(ssoFlowLife.Seconds()))
+	cookie := h.flowCookie(flow)
+	if len(cookie) > ssoCookieMax {
+		flow.Next = "" // a return path too long for the cookie: land on /app instead of failing sign-in
+		cookie = h.flowCookie(flow)
+	}
+	h.setFlowCookie(w, cookie, int(ssoFlowLife.Seconds()))
 	options := []oauth2.AuthCodeOption{oidc.Nonce(flow.Nonce), oauth2.S256ChallengeOption(flow.Verifier)}
 	if silent {
 		options = append(options, oauth2.SetAuthURLParam("prompt", "none"))
@@ -165,10 +168,19 @@ func (h *SSO) HandleStart(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, oauth.AuthCodeURL(flow.State, options...), http.StatusFound)
 }
 
+// ssoCookieMax is the largest flow cookie readFlow accepts.
+const ssoCookieMax = 2048
+
+func (h *SSO) flowCookie(flow ssoFlow) string {
+	data, _ := json.Marshal(flow)
+	payload := base64.RawURLEncoding.EncodeToString(data)
+	return payload + "." + h.sign(payload)
+}
+
 func (h *SSO) readFlow(r *http.Request) (ssoFlow, bool) {
 	var flow ssoFlow
 	c, err := r.Cookie(ssoCookie)
-	if err != nil || len(c.Value) > 2048 {
+	if err != nil || len(c.Value) > ssoCookieMax {
 		return flow, false
 	}
 	payload, sig, ok := strings.Cut(c.Value, ".")
