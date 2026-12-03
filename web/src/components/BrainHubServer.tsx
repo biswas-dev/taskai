@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Icon from './BrainHubIcons'
 import type { IconName } from './BrainHubIcons'
 import { BRAIN_HUB_REPO, RELEASES } from './brainHubRelease'
@@ -64,11 +64,14 @@ const OSES: Os[] = [
 
 function CopyButton({ text }: { text: string }) {
   const [done, setDone] = useState(false)
+  const timer = useRef<number>()
+  useEffect(() => () => window.clearTimeout(timer.current), [])
   const copy = () => {
     // The clipboard is missing on plain http pages and some browsers. The code stays selectable, so a failed copy is silent.
     navigator.clipboard?.writeText(text).then(() => {
       setDone(true)
-      window.setTimeout(() => setDone(false), 1500)
+      window.clearTimeout(timer.current)
+      timer.current = window.setTimeout(() => setDone(false), 1500)
     }, () => undefined)
   }
   return (
@@ -102,15 +105,12 @@ export default function BrainHubServer() {
             </div>
           </div>
 
-          <div role="tablist" aria-label="Operating system" className="mt-7 grid grid-cols-3 gap-3">
+          <div role="group" aria-label="Operating system" className="mt-7 grid grid-cols-3 gap-3">
             {OSES.map(o => (
               <button
                 key={o.id}
                 type="button"
-                role="tab"
-                id={`hub-os-${o.id}`}
-                aria-selected={o.id === id}
-                aria-controls="hub-os-panel"
+                aria-pressed={o.id === id}
                 onClick={() => setId(o.id)}
                 className={`flex min-h-[88px] flex-col items-center justify-center gap-2 rounded-2xl border px-2 py-3 text-base font-medium transition-colors ${ring} ${
                   o.id === id
@@ -136,7 +136,7 @@ export default function BrainHubServer() {
           </ul>
         </div>
 
-        <div id="hub-os-panel" role="tabpanel" aria-labelledby={`hub-os-${os.id}`} className="flex flex-col p-6 sm:p-8">
+        <div className="flex flex-col p-6 sm:p-8">
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm font-medium uppercase tracking-[0.14em] text-dark-text-tertiary">Run it on {os.name}</p>
             <div className="flex items-center gap-2">
@@ -146,7 +146,7 @@ export default function BrainHubServer() {
                   {os.link.label}
                 </a>
               )}
-              {os.ok && <CopyButton text={code} />}
+              {os.ok && <CopyButton key={os.id} text={code} />}
             </div>
           </div>
           <pre className="mt-4 flex-1 whitespace-pre-wrap break-all rounded-2xl border border-dark-border-subtle bg-dark-bg-primary p-5 font-mono text-sm leading-7 text-dark-text-primary sm:text-base" tabIndex={0}>
