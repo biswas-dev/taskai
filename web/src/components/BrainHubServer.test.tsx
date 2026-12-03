@@ -20,11 +20,13 @@ describe('BrainHubServer', () => {
     expect(screen.getByRole('link', { name: /Download/ })).toHaveAttribute('href', expect.stringContaining('/api/brain-hub/latest/hub-linux-amd64'))
   })
 
-  it('says the Windows hub file is not released yet and offers no copy button', () => {
+  it('shows the Windows steps, a copy button and the download link', () => {
     render(<BrainHubServer />)
     fireEvent.click(screen.getByRole('button', { name: 'Windows' }))
-    expect(screen.getByText(/The file comes with the next hub release/)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Copy' })).toBeNull()
+    expect(document.body).toHaveTextContent('Invoke-WebRequest https://taskai.cc/api/brain-hub/latest/hub-windows -OutFile hub.part -UseBasicParsing -ErrorAction Stop')
+    expect(document.body).toHaveTextContent('.\\hub.exe serve')
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Download/ })).toHaveAttribute('href', expect.stringContaining('/api/brain-hub/latest/hub-windows'))
   })
 
   it('copies the Linux server step and the service setup separately', () => {

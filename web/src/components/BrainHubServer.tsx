@@ -11,21 +11,19 @@ interface Os {
   name: string
   icon: IconName
   status: string
-  ok: boolean
   lines: string[]
   after: string
   keep?: string[]
   link?: { href: string; label: string }
 }
 
-// Mac and Linux are what the hub runs on today. The Windows source does not build yet (it needs a port of the process and terminal code).
+// The hub runs on Mac, Linux and Windows. Windows has only an x86_64 file (hub-v0.1.27 and later).
 const OSES: Os[] = [
   {
     id: 'mac',
     name: 'Mac',
     icon: 'apple',
     status: 'Apple silicon. The main way to run it.',
-    ok: true,
     lines: [
       `git clone ${BRAIN_HUB_REPO} ~/projects/llm-brain`,
       'mkdir -p ~/projects/llm-brain-overlay',
@@ -40,7 +38,6 @@ const OSES: Os[] = [
     name: 'Linux',
     icon: 'linux',
     status: 'One file. The server starts on Linux x86_64.',
-    ok: true,
     lines: [
       '# run these in your home folder',
       'curl -fL -o hub.part https://taskai.cc/api/brain-hub/latest/hub-linux-amd64 \\',
@@ -67,14 +64,17 @@ const OSES: Os[] = [
     id: 'windows',
     name: 'Windows',
     icon: 'windows',
-    status: 'Runs natively, no WSL. Tested on Windows 11. The file comes with the next hub release.',
-    ok: false,
+    status: 'Runs natively, no WSL. One file. Tested on Windows 11 x86_64.',
     lines: [
-      '# Windows 10 1809 or newer. Terminals use ConPTY.',
-      '# When the file is released it will be hub-windows-amd64.exe:',
-      '.\\hub-windows-amd64.exe serve',
+      '# Windows 10 1809 or newer. Run these in PowerShell, in your home folder.',
+      'try {',
+      '  Invoke-WebRequest https://taskai.cc/api/brain-hub/latest/hub-windows -OutFile hub.part -UseBasicParsing -ErrorAction Stop',
+      '  Move-Item hub.part hub.exe -Force -ErrorAction Stop',
+      '  .\\hub.exe serve',
+      '} catch { Write-Error $_ }',
     ],
-    after: 'Until then, run the hub on a Mac or a Linux machine and connect the Windows app to it.',
+    after: 'Open http://127.0.0.1:8787. Press Ctrl+C to stop it. Terminals use ConPTY. Windows on Arm needs Windows 11, which runs this x86_64 file (not tested).',
+    link: { href: hubFile('hub-windows'), label: 'Download' },
   },
 ]
 
@@ -141,7 +141,7 @@ export default function BrainHubServer() {
           </div>
 
           <p className="mt-5 flex items-start gap-2 text-base text-dark-text-secondary">
-            <span aria-hidden="true" className={`mt-2 h-2.5 w-2.5 shrink-0 rounded-full ${os.ok ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+            <span aria-hidden="true" className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-400" />
             {os.status}
           </p>
 
@@ -162,7 +162,7 @@ export default function BrainHubServer() {
                   {os.link.label}
                 </a>
               )}
-              {os.ok && <CopyButton key={os.id} text={code} />}
+              <CopyButton key={os.id} text={code} />
             </div>
           </div>
           <pre className="mt-4 flex-1 whitespace-pre-wrap break-all rounded-2xl border border-dark-border-subtle bg-dark-bg-primary p-5 font-mono text-sm leading-7 text-dark-text-primary sm:text-base" tabIndex={0}>
