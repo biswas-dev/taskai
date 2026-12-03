@@ -164,6 +164,11 @@ func (s *Server) HandleBrainHubLatest(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	w.Header().Set("Cache-Control", "public, max-age=300")
+	// A fallback to the releases page is not cached: the next request may find the file.
+	if target == brainHubReleasesPage {
+		w.Header().Set("Cache-Control", "no-store")
+	} else {
+		w.Header().Set("Cache-Control", "public, max-age=300")
+	}
 	http.Redirect(w, r, target, http.StatusFound)
 }

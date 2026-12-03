@@ -172,16 +172,16 @@ func TestBrainHubLatest(t *testing.T) {
 		defer ts.Close()
 		ts.brainHubRelease.failedAt = time.Now() // no GitHub call, no cached release
 		rec := serve(ts.Server, "mac")
-		if rec.Code != http.StatusFound || rec.Header().Get("Location") != brainHubReleasesPage {
-			t.Fatalf("status %d, location %q", rec.Code, rec.Header().Get("Location"))
+		if rec.Code != http.StatusFound || rec.Header().Get("Location") != brainHubReleasesPage || rec.Header().Get("Cache-Control") != "no-store" {
+			t.Fatalf("status %d, location %q, cache %q", rec.Code, rec.Header().Get("Location"), rec.Header().Get("Cache-Control"))
 		}
 	})
 
 	t.Run("no matching asset: releases page", func(t *testing.T) {
 		ts := withRelease(t, []BrainHubAsset{{Name: "BrainHub-mac-0.1.17.zip", URL: dl + "BrainHub-mac-0.1.17.zip"}})
 		rec := serve(ts, "linux")
-		if rec.Code != http.StatusFound || rec.Header().Get("Location") != brainHubReleasesPage {
-			t.Fatalf("status %d, location %q", rec.Code, rec.Header().Get("Location"))
+		if rec.Code != http.StatusFound || rec.Header().Get("Location") != brainHubReleasesPage || rec.Header().Get("Cache-Control") != "no-store" {
+			t.Fatalf("status %d, location %q, cache %q", rec.Code, rec.Header().Get("Location"), rec.Header().Get("Cache-Control"))
 		}
 	})
 
