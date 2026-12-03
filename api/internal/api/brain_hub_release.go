@@ -44,6 +44,16 @@ var brainHubPlatforms = map[string]func(name string) bool{
 	"ios": func(n string) bool { return strings.HasPrefix(n, "BrainHub-ios-") && strings.HasSuffix(n, ".ipa") },
 }
 
+// brainHubHubPlatforms picks the file of each hub (server) platform from the newest hub-v release. Hub files have
+// fixed names, so the link /api/brain-hub/latest/{platform} stays the same when the version changes.
+var brainHubHubPlatforms = map[string]string{
+	"hub-linux-amd64": "hub-linux-amd64",
+	"hub-linux-arm64": "hub-linux-arm64",
+	"hub-mac-arm64":   "hub-darwin-arm64",
+	"hub-mac-amd64":   "hub-darwin-amd64",
+	"hub-windows":     "hub-windows-amd64.exe",
+}
+
 // BrainHubAsset is one downloadable file of a desktop client release.
 type BrainHubAsset struct {
 	Name string `json:"name"`
@@ -62,6 +72,7 @@ type brainHubReleaseCache struct {
 	mu        sync.Mutex
 	url       string // empty means brainHubReleasesURL (tests set a fake)
 	release   *BrainHubRelease
+	hub       *BrainHubRelease // the newest hub-v release, nil when there is none
 	fetchedAt time.Time
 	failedAt  time.Time
 }
@@ -82,30 +93,40 @@ func (c *brainHubReleaseCache) get(logger *zap.Logger) *BrainHubRelease {
 	// Its own timeout, not the request's: a visitor who leaves must not fail the fetch for everyone.
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	release, err := fetchBrainHubRelease(ctx, url)
+	release, hub, err := fetchBrainHubReleases(ctx, url)
 	if err != nil {
 		c.failedAt = now
 		logger.Warn("brain hub release lookup failed", zap.Error(err), zap.Bool("serving_stale", c.release != nil))
 		return c.release
 	}
-	c.release, c.fetchedAt = release, now
+	c.release, c.hub, c.fetchedAt = release, hub, now
 	return release
 }
 
-func fetchBrainHubRelease(ctx context.Context, url string) (*BrainHubRelease, error) {
+// hubRelease returns the newest hub-v release from the same cached GitHub call. It is nil when there is none.
+func (c *brainHubReleaseCache) hubRelease(logger *zap.Logger) *BrainHubRelease {
+	c.get(logger)
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.hub
+}
+
+// fetchBrainHubReleases returns the newest client-v release and the newest hub-v release (nil when there is none).
+// It fails only when there is no client-v release.
+func fetchBrainHubReleases(ctx context.Context, url string) (client, hub *BrainHubRelease, err error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("User-Agent", "taskai-brain-hub-release")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("github status %d", resp.StatusCode)
+		return nil, nil, fmt.Errorf("github status %d", resp.StatusCode)
 	}
 	var releases []struct {
 		TagName    string `json:"tag_name"`
@@ -117,22 +138,28 @@ func fetchBrainHubRelease(ctx context.Context, url string) (*BrainHubRelease, er
 		} `json:"assets"`
 	}
 	if err := json.NewDecoder(io.LimitReader(resp.Body, brainHubMaxBody)).Decode(&releases); err != nil {
-		return nil, fmt.Errorf("decode releases: %w", err)
+		return nil, nil, fmt.Errorf("decode releases: %w", err)
 	}
-	for _, r := range releases {
-		if !strings.HasPrefix(r.TagName, "client-v") || r.Draft || r.Prerelease {
-			continue
-		}
-		out := &BrainHubRelease{Tag: r.TagName, Version: strings.TrimPrefix(r.TagName, "client-v"), Assets: []BrainHubAsset{}}
-		for _, a := range r.Assets {
-			// Only links into this repository's releases reach the page.
-			if strings.HasPrefix(a.URL, brainHubAssetsPrefix) {
-				out.Assets = append(out.Assets, BrainHubAsset{Name: a.Name, URL: a.URL})
+	pick := func(prefix string) *BrainHubRelease {
+		for _, r := range releases {
+			if !strings.HasPrefix(r.TagName, prefix) || r.Draft || r.Prerelease {
+				continue
 			}
+			out := &BrainHubRelease{Tag: r.TagName, Version: strings.TrimPrefix(r.TagName, prefix), Assets: []BrainHubAsset{}}
+			for _, a := range r.Assets {
+				// Only links into this repository's releases reach the page.
+				if strings.HasPrefix(a.URL, brainHubAssetsPrefix) {
+					out.Assets = append(out.Assets, BrainHubAsset{Name: a.Name, URL: a.URL})
+				}
+			}
+			return out
 		}
-		return out, nil
+		return nil
 	}
-	return nil, errors.New("no published client-v release")
+	if client = pick("client-v"); client == nil {
+		return nil, nil, errors.New("no published client-v release")
+	}
+	return client, pick("hub-v"), nil
 }
 
 // HandleBrainHubRelease returns the newest Brain Hub desktop client release (GET /api/brain-hub/release, public).
@@ -150,13 +177,20 @@ func (s *Server) HandleBrainHubRelease(w http.ResponseWriter, r *http.Request) {
 // public). The link stays the same when file names change. When the release or the file is not available, it
 // redirects to the releases page. It never redirects anywhere else.
 func (s *Server) HandleBrainHubLatest(w http.ResponseWriter, r *http.Request) {
-	match, ok := brainHubPlatforms[chi.URLParam(r, "platform")]
-	if !ok {
+	platform := chi.URLParam(r, "platform")
+	match, ok := brainHubPlatforms[platform]
+	hubFile, isHub := brainHubHubPlatforms[platform]
+	if !ok && !isHub {
 		respondError(w, http.StatusNotFound, "unknown platform", "not_found")
 		return
 	}
+	release := s.brainHubRelease.get(s.logger)
+	if isHub {
+		release = s.brainHubRelease.hubRelease(s.logger)
+		match = func(name string) bool { return name == hubFile }
+	}
 	target := brainHubReleasesPage
-	if release := s.brainHubRelease.get(s.logger); release != nil {
+	if release != nil {
 		for _, a := range release.Assets {
 			if match(a.Name) && strings.HasPrefix(a.URL, brainHubAssetsPrefix) {
 				target = a.URL

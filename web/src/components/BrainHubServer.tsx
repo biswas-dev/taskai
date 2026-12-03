@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import Icon from './BrainHubIcons'
 import type { IconName } from './BrainHubIcons'
-import { BRAIN_HUB_REPO, RELEASES } from './brainHubRelease'
+import { BRAIN_HUB_REPO, LATEST } from './brainHubRelease'
 
 const ring = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500'
-const HUB_RELEASES = `${RELEASES}?q=hub-v`
+const hubFile = (platform: string) => `${LATEST}/${platform}`
 
 interface Os {
   id: string
@@ -41,24 +41,26 @@ const OSES: Os[] = [
     status: 'One file. The server starts on Linux x86_64.',
     ok: true,
     lines: [
-      '# 1. Download hub-linux-amd64 from the newest hub release',
-      'chmod +x hub-linux-amd64',
-      './hub-linux-amd64 serve',
+      'curl -fL -o hub https://taskai.cc/api/brain-hub/latest/hub-linux-amd64',
+      '# on an ARM computer, use hub-linux-arm64 instead',
+      'chmod +x hub',
+      './hub serve',
     ],
     after: 'Open http://127.0.0.1:8787. The Linux file has no launchd jobs: keep it running with systemd or tmux.',
-    link: { href: HUB_RELEASES, label: 'Hub releases' },
+    link: { href: hubFile('hub-linux-amd64'), label: 'Download' },
   },
   {
     id: 'windows',
     name: 'Windows',
     icon: 'windows',
-    status: 'The hub does not run on Windows yet.',
+    status: 'Runs natively, no WSL. Tested on Windows 11. The file comes with the next hub release.',
     ok: false,
     lines: [
-      '# Run the hub on a Mac or a Linux machine.',
-      '# Then connect the Windows app to it.',
+      '# Windows 10 1809 or newer. Terminals use ConPTY.',
+      '# When the file is released it will be hub-windows-amd64.exe:',
+      '.\\hub-windows-amd64.exe serve',
     ],
-    after: 'The Windows desktop app works today. Only the hub needs a Windows port.',
+    after: 'Until then, run the hub on a Mac or a Linux machine and connect the Windows app to it.',
   },
 ]
 

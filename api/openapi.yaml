@@ -1748,7 +1748,7 @@ paths:
   /api/brain-hub/latest/{platform}:
     get:
       summary: Latest Brain Hub Download
-      description: A stable link to the newest Brain Hub client file of one platform. It answers 302 with the file link of the newest published client-v release, so the link stays the same when file names change. When the release or the file is not available, it answers 302 to the releases page. Public. It uses the same cache as the release endpoint.
+      description: A stable link to the newest Brain Hub client file or hub (server) file of one platform. It answers 302 with the file link of the newest published client-v release, or of the newest hub-v release for the hub-* platforms, so the link stays the same when file names or versions change. When the release or the file is not available, it answers 302 to the releases page. Public. It uses the same cache as the release endpoint.
       tags: [Health]
       operationId: getBrainHubLatest
       security: []
@@ -1758,8 +1758,8 @@ paths:
           required: true
           schema:
             type: string
-            enum: [android, ios, mac, windows, windows-msi, linux, linux-deb, linux-rpm]
-          description: "android: BrainHub-android-*.apk (never the testkey build). ios: BrainHub-ios-*.ipa. mac: BrainHub-mac-*.zip. windows: *_x64-setup.exe. windows-msi: *.msi. linux: *.AppImage. linux-deb: *.deb. linux-rpm: *.rpm."
+            enum: [android, ios, mac, windows, windows-msi, linux, linux-deb, linux-rpm, hub-linux-amd64, hub-linux-arm64, hub-mac-arm64, hub-mac-amd64, hub-windows]
+          description: "hub-linux-amd64, hub-linux-arm64, hub-mac-arm64, hub-mac-amd64 and hub-windows: the hub file of the newest hub-v release (hub-windows only once a release has it). android: BrainHub-android-*.apk (never the testkey build). ios: BrainHub-ios-*.ipa. mac: BrainHub-mac-*.zip. windows: *_x64-setup.exe. windows-msi: *.msi. linux: *.AppImage. linux-deb: *.deb. linux-rpm: *.rpm."
       responses:
         "302":
           description: Redirect to the release file, or to the releases page when it is not available

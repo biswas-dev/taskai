@@ -193,3 +193,56 @@ func TestBrainHubLatest(t *testing.T) {
 		}
 	})
 }
+
+func TestBrainHubLatestHubFiles(t *testing.T) {
+	dl := brainHubAssetsPrefix + "hub-v0.1.26/"
+	hub := &BrainHubRelease{Tag: "hub-v0.1.26", Version: "0.1.26", Assets: []BrainHubAsset{
+		{Name: "hub-linux-amd64", URL: dl + "hub-linux-amd64"},
+		{Name: "hub-linux-arm64", URL: dl + "hub-linux-arm64"},
+		{Name: "hub-darwin-arm64", URL: dl + "hub-darwin-arm64"},
+		{Name: "hub-darwin-amd64", URL: dl + "hub-darwin-amd64"},
+		{Name: "hub-windows-amd64.exe", URL: dl + "hub-windows-amd64.exe"},
+		{Name: "evil", URL: "https://evil.example/hub-linux-amd64"},
+	}}
+	serve := func(ts *Server, platform string) *httptest.ResponseRecorder {
+		r := chi.NewRouter()
+		r.Get("/api/brain-hub/latest/{platform}", ts.HandleBrainHubLatest)
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/brain-hub/latest/"+platform, nil))
+		return rec
+	}
+	ts := NewTestServer(t)
+	defer ts.Close()
+	ts.brainHubRelease.release = &BrainHubRelease{Tag: "client-v0.1.33", Version: "0.1.33"}
+	ts.brainHubRelease.hub = hub
+	ts.brainHubRelease.fetchedAt = time.Now()
+
+	for platform, want := range map[string]string{
+		"hub-linux-amd64": dl + "hub-linux-amd64",
+		"hub-linux-arm64": dl + "hub-linux-arm64",
+		"hub-mac-arm64":   dl + "hub-darwin-arm64",
+		"hub-mac-amd64":   dl + "hub-darwin-amd64",
+		"hub-windows":     dl + "hub-windows-amd64.exe",
+	} {
+		rec := serve(ts.Server, platform)
+		if rec.Code != http.StatusFound || rec.Header().Get("Location") != want {
+			t.Errorf("%s: status %d, location %q, want %q", platform, rec.Code, rec.Header().Get("Location"), want)
+		}
+	}
+
+	t.Run("a hub release without the file redirects to the releases page, not cached", func(t *testing.T) {
+		ts.brainHubRelease.hub = &BrainHubRelease{Tag: "hub-v0.1.20", Assets: []BrainHubAsset{}}
+		rec := serve(ts.Server, "hub-windows")
+		if rec.Code != http.StatusFound || rec.Header().Get("Location") != brainHubReleasesPage || rec.Header().Get("Cache-Control") != "no-store" {
+			t.Errorf("status %d, location %q, cache %q", rec.Code, rec.Header().Get("Location"), rec.Header().Get("Cache-Control"))
+		}
+	})
+
+	t.Run("no hub release at all redirects to the releases page", func(t *testing.T) {
+		ts.brainHubRelease.hub = nil
+		rec := serve(ts.Server, "hub-linux-amd64")
+		if rec.Header().Get("Location") != brainHubReleasesPage {
+			t.Errorf("location %q", rec.Header().Get("Location"))
+		}
+	})
+}
