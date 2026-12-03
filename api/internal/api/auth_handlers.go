@@ -245,6 +245,11 @@ func (s *Server) HandleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// A company SSO account has no usable password, even if a hash was set earlier.
+	if s.isSSOAccount(ctx, entUser.ID) {
+		respondError(w, http.StatusUnauthorized, "invalid email or password", "invalid_credentials")
+		return
+	}
 	passwordHash := entUser.PasswordHash
 
 	// Verify password
@@ -584,8 +589,7 @@ func (s *Server) HandleForgotPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Company SSO accounts sign in only through SSO, so a disabled SSO user cannot keep a password.
-	var provider string
-	if err := s.db.QueryRowContext(ctx, s.db.Rebind(`SELECT auth_provider FROM users WHERE id = ?`), entUser.ID).Scan(&provider); err != nil || provider == db.SSOProvider {
+	if s.isSSOAccount(ctx, entUser.ID) {
 		respondJSON(w, http.StatusOK, ok200)
 		return
 	}
@@ -665,6 +669,10 @@ func (s *Server) HandleResetPassword(w http.ResponseWriter, r *http.Request) {
 		respondError(w, http.StatusBadRequest, "this reset link has expired — please request a new one", "token_expired")
 		return
 	}
+	if s.isSSOAccount(ctx, userID) {
+		respondError(w, http.StatusForbidden, "company SSO accounts sign in through SSO only", "sso_account")
+		return
+	}
 
 	hashedPassword, err := auth.HashPassword(req.Password)
 	if err != nil {
@@ -685,4 +693,12 @@ func (s *Server) HandleResetPassword(w http.ResponseWriter, r *http.Request) {
 
 	s.logger.Info("Password reset completed", zap.Int64("user_id", userID))
 	respondJSON(w, http.StatusOK, map[string]string{"message": "Password reset successfully"})
+}
+
+// isSSOAccount reports whether the account was created by company SSO. It fails
+// closed: when the lookup fails, the account is treated as SSO-only.
+func (s *Server) isSSOAccount(ctx context.Context, userID int64) bool {
+	var provider string
+	err := s.db.QueryRowContext(ctx, s.db.Rebind(`SELECT auth_provider FROM users WHERE id = ?`), userID).Scan(&provider)
+	return err != nil || provider == db.SSOProvider
 }

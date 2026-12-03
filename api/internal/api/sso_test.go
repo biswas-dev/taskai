@@ -534,3 +534,30 @@ func TestSSODisabledAccountLosesWebSockets(t *testing.T) {
 		t.Fatal("disabled user opened a new socket")
 	}
 }
+
+func TestSSOAccountCannotUseResetTokenOrPasswordLogin(t *testing.T) {
+	f := newSSOFixture(t)
+	ctx := context.Background()
+	id := tokenUser(t, f.login(t, member("sub-gary", "gary@aiagentlens.com"), nil))
+	// As if an admin issued a reset link, and a password hash was set earlier.
+	hash, _ := auth.HashPassword("Password123!")
+	if _, err := f.ts.DB.ExecContext(ctx, f.ts.DB.Rebind(`UPDATE users SET password_hash = ? WHERE id = ?`), hash, id); err != nil {
+		t.Fatal(err)
+	}
+	// Password reset tokens exist only in the PostgreSQL schema.
+	if f.ts.DB.Driver == "postgres" {
+		if _, err := f.ts.DB.ExecContext(ctx, f.ts.DB.Rebind(`INSERT INTO password_reset_tokens (user_id, token, expires_at) VALUES (?, 'admin-reset', ?)`), id, time.Now().Add(time.Hour)); err != nil {
+			t.Fatal(err)
+		}
+		rec := httptest.NewRecorder()
+		f.ts.HandleResetPassword(rec, httptest.NewRequest(http.MethodPost, "/api/auth/reset-password", strings.NewReader(`{"token":"admin-reset","password":"NewPassword123!"}`)))
+		if rec.Code != http.StatusForbidden {
+			t.Fatalf("reset token accepted for SSO account: %d", rec.Code)
+		}
+	}
+	rec := httptest.NewRecorder()
+	f.ts.HandleLogin(rec, httptest.NewRequest(http.MethodPost, "/api/auth/login", strings.NewReader(`{"email":"gary@aiagentlens.com","password":"Password123!"}`)))
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("password login accepted for SSO account: %d", rec.Code)
+	}
+}

@@ -54,7 +54,7 @@ func (h *SSO) fetchDirectory(ctx context.Context, token string) (map[string]dire
 		err = json.NewDecoder(io.LimitReader(resp.Body, 8<<20)).Decode(&body)
 		resp.Body.Close()
 		if resp.StatusCode != http.StatusOK || err != nil {
-			return nil, fmt.Errorf("directory page %d: status %d", page, resp.StatusCode)
+			return nil, fmt.Errorf("directory page %d: status %d: %w", page, resp.StatusCode, err)
 		}
 		for _, u := range body.Results {
 			if u.UID != "" {
@@ -87,10 +87,11 @@ func (h *SSO) SyncDirectory(ctx context.Context, token string) error {
 	for _, m := range members {
 		u, found := directory[m.Subject]
 		if _, ok := h.companyEmail(u.Email); !found || !u.IsActive || !ok {
-			if err := h.server.db.RemoveSSOMember(ctx, h.cfg.TeamID, m.UserID); err != nil {
+			removed, err := h.server.db.RemoveSSOMember(ctx, h.cfg.TeamID, m.UserID)
+			if err != nil {
 				errs = append(errs, err)
-			} else if blocked, _ := h.server.db.IsUserDeleted(ctx, m.UserID); blocked && h.server.collabManager != nil {
-				h.server.collabManager.DisconnectUser(m.UserID) // open wiki and notification sockets
+			} else if removed && h.server.collabManager != nil {
+				h.server.collabManager.DisconnectUser(m.UserID) // open sockets skip later access checks
 			}
 			continue
 		}

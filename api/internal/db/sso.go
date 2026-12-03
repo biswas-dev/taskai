@@ -163,32 +163,32 @@ func (db *DB) SetSSOCompanyRole(ctx context.Context, teamID, userID int64, admin
 // its team membership and all access to team projects. An account that SSO
 // created is also blocked, so projects it owns and its API keys stop working.
 // The team owner and a linked pre-existing account stay usable.
-func (db *DB) RemoveSSOMember(ctx context.Context, teamID, userID int64) error {
+func (db *DB) RemoveSSOMember(ctx context.Context, teamID, userID int64) (bool, error) {
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
-		return err
+		return false, err
 	}
 	defer tx.Rollback()
 	var role string
 	err = tx.QueryRowContext(ctx, db.Rebind(`SELECT role FROM team_members WHERE team_id = ? AND user_id = ?`), teamID, userID).Scan(&role)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return fmt.Errorf("sso: owner check: %w", err)
+		return false, fmt.Errorf("sso: owner check: %w", err)
 	}
 	if role == "owner" {
-		return nil // the company owner keeps all access; their local login is the emergency account
+		return false, nil // the company owner keeps all access; their local login is the emergency account
 	}
 	if _, err = tx.ExecContext(ctx, db.Rebind(`DELETE FROM project_members WHERE user_id = ?
 		AND project_id IN (SELECT id FROM projects WHERE team_id = ? AND owner_id <> ?)`), userID, teamID, userID); err != nil {
-		return fmt.Errorf("sso: remove project access: %w", err)
+		return false, fmt.Errorf("sso: remove project access: %w", err)
 	}
 	if _, err = tx.ExecContext(ctx, db.Rebind(`DELETE FROM team_members WHERE team_id = ? AND user_id = ? AND role <> 'owner'`), teamID, userID); err != nil {
-		return fmt.Errorf("sso: remove team membership: %w", err)
+		return false, fmt.Errorf("sso: remove team membership: %w", err)
 	}
 	if _, err = tx.ExecContext(ctx, db.Rebind(`UPDATE users SET sso_disabled_at = CURRENT_TIMESTAMP
 		WHERE id = ? AND auth_provider = ? AND sso_disabled_at IS NULL`), userID, SSOProvider); err != nil {
-		return fmt.Errorf("sso: block account: %w", err)
+		return false, fmt.Errorf("sso: block account: %w", err)
 	}
-	return tx.Commit()
+	return true, tx.Commit()
 }
 
 // UserAvatarURL returns the stored SSO picture URL, or "" when none is set.
