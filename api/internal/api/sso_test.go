@@ -778,6 +778,23 @@ func TestSSOCompanyPageListsMembersForMembersOnly(t *testing.T) {
 	if len(body.Members) != 3 || status["nakul@aiagentlens.com"] != "not_signed_in" || len(body.Projects) != 1 || body.Projects[0].Name != "Engineering" {
 		t.Fatalf("company page body: %+v", body)
 	}
+	// A member disabled in SSO loses access but stays visible as disabled.
+	f.idp.users = []map[string]any{{"uid": "sub-nakul", "email": "nakul@aiagentlens.com", "is_active": false}, {"uid": "sub-gary", "email": "gary@aiagentlens.com", "is_active": true}}
+	if err := f.sso.SyncDirectory(context.Background(), "directory-token"); err != nil {
+		t.Fatal(err)
+	}
+	rec = call(gary)
+	body.Members = nil
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	status = map[string]string{}
+	for _, m := range body.Members {
+		status[m.Email] = m.Status
+	}
+	if status["nakul@aiagentlens.com"] != "disabled" || len(body.Members) != 3 {
+		t.Fatalf("disabled member not listed as disabled: %+v", body.Members)
+	}
 }
 
 func TestSSOLongReturnPathStillSignsIn(t *testing.T) {

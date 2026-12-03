@@ -254,13 +254,22 @@ func (db *DB) Company(ctx context.Context, teamID, viewerID int64) (name string,
 	if err = db.QueryRowContext(ctx, db.Rebind(`SELECT name FROM teams WHERE id = ?`), teamID).Scan(&name); err != nil {
 		return "", nil, nil, false, err
 	}
-	rows, err := db.QueryContext(ctx, db.Rebind(`SELECT u.id, COALESCE(u.name, ''), u.email, COALESCE(u.avatar_url, ''), tm.role,
-			EXISTS (SELECT 1 FROM oauth_providers op WHERE op.user_id = u.id AND op.provider = ?),
-			u.sso_disabled_at IS NOT NULL,
-			EXISTS (SELECT 1 FROM user_activity a WHERE a.user_id = u.id AND a.activity_type = 'login')
+	rows, err := db.QueryContext(ctx, db.Rebind(`SELECT id, name, email, avatar, role, via_sso, disabled, signed_in FROM (
+		SELECT u.id, COALESCE(u.name, '') AS name, u.email, COALESCE(u.avatar_url, '') AS avatar, tm.role,
+			EXISTS (SELECT 1 FROM oauth_providers op WHERE op.user_id = u.id AND op.provider = ?) AS via_sso,
+			u.sso_disabled_at IS NOT NULL AS disabled,
+			EXISTS (SELECT 1 FROM user_activity a WHERE a.user_id = u.id AND a.activity_type = 'login') AS signed_in
 		FROM team_members tm JOIN users u ON u.id = tm.user_id
 		WHERE tm.team_id = ? AND tm.status = 'active' AND u.deleted_at IS NULL
-		ORDER BY CASE tm.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END, lower(COALESCE(u.name, u.email))`), SSOProvider, teamID)
+		UNION ALL
+		-- Company SSO accounts the directory disabled: they lost their team membership,
+		-- but the page still lists them so people can see why.
+		SELECT u.id, COALESCE(u.name, ''), u.email, COALESCE(u.avatar_url, ''), 'member', TRUE, TRUE, FALSE
+		FROM users u JOIN oauth_providers op ON op.user_id = u.id AND op.provider = ?
+		WHERE u.sso_disabled_at IS NOT NULL AND u.deleted_at IS NULL
+		  AND NOT EXISTS (SELECT 1 FROM team_members tm WHERE tm.team_id = ? AND tm.user_id = u.id)
+	) people
+	ORDER BY disabled, CASE role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END, lower(CASE WHEN name = '' THEN email ELSE name END)`), SSOProvider, teamID, SSOProvider, teamID)
 	if err != nil {
 		return "", nil, nil, false, err
 	}
