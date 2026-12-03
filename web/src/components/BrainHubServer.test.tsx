@@ -14,15 +14,29 @@ describe('BrainHubServer', () => {
     expect(screen.getByRole('button', { name: 'Mac', pressed: true })).toBeInTheDocument()
     expect(document.body).toHaveTextContent('bootstrap.sh')
     fireEvent.click(screen.getByRole('button', { name: 'Linux' }))
-    expect(document.body).toHaveTextContent('./hub-linux-amd64 serve')
-    expect(screen.getByRole('link', { name: /Hub releases/ })).toHaveAttribute('href', expect.stringContaining('q=hub-v'))
+    expect(document.body).toHaveTextContent('./hub serve')
+    expect(document.body).toHaveTextContent('systemctl --user enable --now hub')
+    expect(document.body).toHaveTextContent('curl -fL -o hub.part https://taskai.cc/api/brain-hub/latest/hub-linux-amd64')
+    expect(screen.getByRole('link', { name: /Download/ })).toHaveAttribute('href', expect.stringContaining('/api/brain-hub/latest/hub-linux-amd64'))
   })
 
-  it('says plainly that the hub does not run on Windows yet and offers no copy button', () => {
+  it('says the Windows hub file is not released yet and offers no copy button', () => {
     render(<BrainHubServer />)
     fireEvent.click(screen.getByRole('button', { name: 'Windows' }))
-    expect(screen.getByText(/does not run on Windows yet/)).toBeInTheDocument()
+    expect(screen.getByText(/The file comes with the next hub release/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Copy' })).toBeNull()
+  })
+
+  it('copies the Linux server step and the service setup separately', () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    render(<BrainHubServer />)
+    fireEvent.click(screen.getByRole('button', { name: 'Linux' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }))
+    expect(writeText).toHaveBeenLastCalledWith(expect.not.stringContaining('systemctl'))
+    fireEvent.click(screen.getByRole('button', { name: 'Copy service setup' }))
+    expect(writeText).toHaveBeenLastCalledWith(expect.not.stringContaining('./hub serve'))
+    expect(writeText).toHaveBeenLastCalledWith(expect.stringContaining('systemctl --user enable --now hub'))
   })
 
   it('copies the commands, and survives a missing clipboard', async () => {
