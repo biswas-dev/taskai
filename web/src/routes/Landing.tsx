@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import MemoriesHero from '../components/MemoriesHero'
 import BrainHubDownloads from '../components/BrainHubDownloads'
 import BrainHubFeatures from '../components/BrainHubFeatures'
+import SiteNav from '../components/SiteNav'
 
 interface BlogPost {
   title: string
@@ -26,35 +27,7 @@ export default function Landing() {
   return (
     <div className="min-h-screen bg-dark-bg-base text-dark-text-primary">
 
-      {/* ── Navigation ── */}
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-dark-bg-base/80 backdrop-blur-lg border-b border-dark-border-subtle">
-        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2.5">
-            <img src="/logo.svg" alt="" className="w-7 h-7" />
-            <span className="text-base font-semibold tracking-tight">TaskAI</span>
-          </Link>
-          <div className="hidden md:flex items-center gap-8 text-sm text-dark-text-tertiary">
-            <a href="#memories" className="hover:text-dark-text-primary transition-colors">Memories</a>
-            <a href="#features" className="hover:text-dark-text-primary transition-colors">Features</a>
-            <a href="#ai" className="hover:text-dark-text-primary transition-colors">AI agents</a>
-            <a href="#integrations" className="hover:text-dark-text-primary transition-colors">Integrations</a>
-            <Link to="/brain-hub" className="hover:text-dark-text-primary transition-colors">Brain Hub</Link>
-            <a href="/blog/" className="hover:text-dark-text-primary transition-colors">Blog</a>
-            <a href="/docs/" className="hover:text-dark-text-primary transition-colors">Docs</a>
-          </div>
-          <div className="flex items-center gap-3">
-            <Link to="/login" className="text-sm text-dark-text-tertiary hover:text-dark-text-primary transition-colors">
-              Sign in
-            </Link>
-            <Link
-              to="/signup"
-              className="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-primary-500 hover:bg-primary-600 rounded-md shadow-linear-sm transition-all duration-150"
-            >
-              Get started free
-            </Link>
-          </div>
-        </div>
-      </nav>
+      <SiteNav />
 
       {/* ── Hero: project management ── */}
       <section className="pt-32 pb-16 md:pt-40 md:pb-24">

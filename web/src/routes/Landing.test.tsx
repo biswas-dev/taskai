@@ -6,6 +6,7 @@ vi.mock('react-router-dom', () => ({
   Link: ({ to, children, ...props }: { to: string; children: React.ReactNode; [key: string]: unknown }) => (
     <a href={to} {...props}>{children}</a>
   ),
+  useLocation: () => ({ pathname: '/' }),
 }))
 
 beforeEach(() => {
