@@ -1788,6 +1788,8 @@ export interface components {
             has_password?: boolean;
             /** @description List of connected auth providers (e.g. ["password", "google", "github"]) */
             linked_providers?: string[];
+            /** @description Profile picture URL copied from company SSO at sign-in; absent when none is set */
+            avatar_url?: string;
             /** Format: date-time */
             created_at?: string;
         };

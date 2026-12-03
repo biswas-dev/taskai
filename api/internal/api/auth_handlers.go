@@ -16,6 +16,7 @@ import (
 	"taskai/ent/teaminvitation"
 	"taskai/ent/user"
 	"taskai/internal/auth"
+	"taskai/internal/db"
 )
 
 // SignupRequest represents the signup request payload
@@ -49,6 +50,7 @@ type User struct {
 	IsAdmin         bool      `json:"is_admin"`
 	HasPassword     bool      `json:"has_password"`
 	LinkedProviders []string  `json:"linked_providers"`
+	AvatarURL       string    `json:"avatar_url,omitempty"`
 	CreatedAt       time.Time `json:"created_at"`
 }
 
@@ -315,6 +317,7 @@ func (s *Server) HandleMe(w http.ResponseWriter, r *http.Request) {
 	}
 	apiUser.HasPassword = authProvider == "password"
 	apiUser.LinkedProviders = s.getUserLinkedProviders(ctx, userID, apiUser.HasPassword)
+	apiUser.AvatarURL = s.db.UserAvatarURL(ctx, userID)
 
 	respondJSON(w, http.StatusOK, apiUser)
 }
@@ -577,6 +580,12 @@ func (s *Server) HandleForgotPassword(w http.ResponseWriter, r *http.Request) {
 	entUser, err := s.db.Client.User.Query().Where(user.Email(req.Email)).Only(ctx)
 	if err != nil {
 		// Not found or error — respond 200 to prevent enumeration
+		respondJSON(w, http.StatusOK, ok200)
+		return
+	}
+	// Company SSO accounts sign in only through SSO, so a disabled SSO user cannot keep a password.
+	var provider string
+	if err := s.db.QueryRowContext(ctx, s.db.Rebind(`SELECT auth_provider FROM users WHERE id = ?`), entUser.ID).Scan(&provider); err != nil || provider == db.SSOProvider {
 		respondJSON(w, http.StatusOK, ok200)
 		return
 	}

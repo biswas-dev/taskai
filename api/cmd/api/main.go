@@ -391,6 +391,20 @@ func main() {
 			r.Handle("/admin/backup/oauth/*", backupMgr.PublicHandler())
 		}
 
+		// Company SSO sign-in; it needs its own state key, like the other OAuth logins.
+		var sso *api.SSO
+		if cfg.SSOIssuer != "" && cfg.OAuthStateSecret != "" && cfg.SSOTeamID > 0 {
+			sso = api.NewSSO(api.SSOConfig{
+				Issuer: cfg.SSOIssuer, ClientID: cfg.SSOClientID, ClientSecret: cfg.SSOClientSecret,
+				AppURL: cfg.AppURL, StateSecret: cfg.OAuthStateSecret, TeamID: cfg.SSOTeamID,
+				EmailDomain: cfg.SSOEmailDomain, AdminGroup: cfg.SSOAdminGroup, PictureOrigin: cfg.SSOPictureOrigin,
+			}, server)
+			if cfg.SSODirectoryToken != "" {
+				go sso.RunDirectorySync(bgCtx, cfg.SSODirectoryToken)
+			}
+			logger.Info("Company SSO enabled", zap.Int64("team_id", cfg.SSOTeamID), zap.Bool("directory_sync", cfg.SSODirectoryToken != ""))
+		}
+
 		// Auth routes (public) with rate limiting
 		r.Route("/auth", func(r chi.Router) {
 			// Apply stricter rate limiting to auth endpoints (20 req/min)
@@ -409,6 +423,11 @@ func main() {
 				}
 				server.HandleGitHubCallback(w, r)
 			})
+
+			if sso != nil {
+				r.Get("/sso", sso.HandleStart)
+				r.Get("/sso/callback", sso.HandleCallback)
+			}
 
 			if loginOAuthHandler != nil {
 				r.Get("/google", loginOAuthHandler.HandleGoogleInitiate)

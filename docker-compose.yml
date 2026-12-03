@@ -95,6 +95,12 @@ services:
       - OAUTH_STATE_SECRET=${OAUTH_STATE_SECRET:-}
       - OAUTH_SUCCESS_URL=${OAUTH_SUCCESS_URL:-}
       - OAUTH_ERROR_URL=${OAUTH_ERROR_URL:-}
+      # Company SSO (AI Agent Lens); set in the server's .env, empty disables it
+      - SSO_ISSUER=${SSO_ISSUER:-}
+      - SSO_CLIENT_ID=${SSO_CLIENT_ID:-}
+      - SSO_CLIENT_SECRET=${SSO_CLIENT_SECRET:-}
+      - SSO_TEAM_ID=${SSO_TEAM_ID:-0}
+      - SSO_DIRECTORY_TOKEN=${SSO_DIRECTORY_TOKEN:-}
       # Backup (Google Drive)
       - BACKUP_ENCRYPTION_KEY=${BACKUP_ENCRYPTION_KEY:-}
       # APM — set APM_ENABLED=true to activate tracing.
