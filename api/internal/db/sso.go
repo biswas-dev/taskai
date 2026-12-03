@@ -159,10 +159,10 @@ func (db *DB) SetSSOCompanyRole(ctx context.Context, teamID, userID int64, admin
 	return tx.Commit()
 }
 
-// RemoveSSOMember removes a disabled or deleted SSO account from the company:
-// its team membership and all access to team projects. An account that SSO
-// created is also blocked, so projects it owns and its API keys stop working.
-// The team owner and a linked pre-existing account stay usable.
+// RemoveSSOMember removes a disabled or deleted SSO account from the company.
+// An account that SSO created is blocked, so its sessions, API keys and the
+// projects it owns stop working. The team owner and a linked pre-existing
+// account stay usable.
 func (db *DB) RemoveSSOMember(ctx context.Context, teamID, userID int64) (bool, error) {
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
@@ -177,8 +177,19 @@ func (db *DB) RemoveSSOMember(ctx context.Context, teamID, userID int64) (bool, 
 	if role == "owner" {
 		return false, nil // the company owner keeps all access; their local login is the emergency account
 	}
-	if _, err = tx.ExecContext(ctx, db.Rebind(`DELETE FROM project_members WHERE user_id = ?
-		AND project_id IN (SELECT id FROM projects WHERE team_id = ? AND owner_id <> ?)`), userID, teamID, userID); err != nil {
+	var provider string
+	if err = tx.QueryRowContext(ctx, db.Rebind(`SELECT auth_provider FROM users WHERE id = ?`), userID).Scan(&provider); err != nil {
+		return false, fmt.Errorf("sso: account type: %w", err)
+	}
+	// A blocked SSO account keeps hand-granted rows so reactivation restores them;
+	// the block already stops all access. A linked account cannot be blocked, so it
+	// loses all access to company projects it does not own.
+	removeAccess := `DELETE FROM project_members WHERE user_id = ? AND via_team
+		AND project_id IN (SELECT id FROM projects WHERE team_id = ? AND owner_id <> ?)`
+	if provider != SSOProvider {
+		removeAccess = strings.Replace(removeAccess, " AND via_team", "", 1)
+	}
+	if _, err = tx.ExecContext(ctx, db.Rebind(removeAccess), userID, teamID, userID); err != nil {
 		return false, fmt.Errorf("sso: remove project access: %w", err)
 	}
 	if _, err = tx.ExecContext(ctx, db.Rebind(`DELETE FROM team_members WHERE team_id = ? AND user_id = ? AND role <> 'owner'`), teamID, userID); err != nil {

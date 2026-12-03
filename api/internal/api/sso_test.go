@@ -561,3 +561,37 @@ func TestSSOAccountCannotUseResetTokenOrPasswordLogin(t *testing.T) {
 		t.Fatalf("password login accepted for SSO account: %d", rec.Code)
 	}
 }
+
+func TestSSOReactivationRestoresHandGrantedAccess(t *testing.T) {
+	f := newSSOFixture(t)
+	ctx := context.Background()
+	greg := tokenUser(t, f.login(t, member("sub-greg", "greg@aiagentlens.com"), nil))
+	private := insertID(t, f.ts, `INSERT INTO projects (owner_id, name, team_id, shared_with_team) VALUES (?, 'Private', ?, FALSE) RETURNING id`, f.owner, f.teamID)
+	if _, err := f.ts.DB.ExecContext(ctx, f.ts.DB.Rebind(`INSERT INTO project_members (project_id, user_id, role, granted_by) VALUES (?, ?, 'editor', ?)`), private, greg, f.owner); err != nil {
+		t.Fatal(err)
+	}
+	grant := func() (role string) {
+		_ = f.ts.DB.QueryRowContext(ctx, f.ts.DB.Rebind(`SELECT role FROM project_members WHERE project_id = ? AND user_id = ?`), private, greg).Scan(&role)
+		return role
+	}
+	f.idp.users = []map[string]any{{"uid": "sub-greg", "email": "greg@aiagentlens.com", "is_active": false}}
+	if err := f.sso.SyncDirectory(ctx, "directory-token"); err != nil {
+		t.Fatal(err)
+	}
+	if blocked, _ := f.ts.DB.IsUserDeleted(ctx, greg); !blocked {
+		t.Fatal("disabled account not blocked")
+	}
+	if team, shared := f.roles(t, greg); team != "" || shared != "" {
+		t.Fatalf("team access kept: %q %q", team, shared)
+	}
+	f.idp.users[0]["is_active"] = true
+	if err := f.sso.SyncDirectory(ctx, "directory-token"); err != nil {
+		t.Fatal(err)
+	}
+	if grant() != "editor" {
+		t.Fatalf("hand-granted access lost after reactivation: %q", grant())
+	}
+	if team, shared := f.roles(t, greg); team != "member" || shared != "member" {
+		t.Fatalf("team access not restored: %q %q", team, shared)
+	}
+}
