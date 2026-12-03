@@ -25,7 +25,7 @@ vi.mock('../lib/api', () => ({
   api: {
     getProjects: vi.fn(),
     // Outside the company by default: no Company link.
-    getCompany: vi.fn(() => Promise.reject(new Error('not found'))),
+    getCompany: vi.fn(() => Promise.resolve(null)),
   },
 }))
 

@@ -116,4 +116,23 @@ describe('Login', () => {
     expect(screen.getByLabelText(/email address/i)).toBeDisabled()
     expect(screen.getByLabelText(/password/i)).toBeDisabled()
   })
+
+  it('keeps a safe next page on the company SSO link and drops an unsafe one', () => {
+    mockSearchParams.set('next', '/app/projects/12?tab=wiki')
+    const { unmount } = render(<Login />)
+    expect(screen.getByText('Sign in with AI Agent Lens').closest('a')).toHaveAttribute('href', '/api/auth/sso?next=' + encodeURIComponent('/app/projects/12?tab=wiki'))
+    unmount()
+    mockSearchParams.set('next', '//evil.example')
+    render(<Login />)
+    expect(screen.getByText('Sign in with AI Agent Lens').closest('a')).toHaveAttribute('href', '/api/auth/sso')
+    mockSearchParams.delete('next')
+  })
+
+  it('returns a signed-in user to a safe next page', () => {
+    mockSearchParams.set('next', '/app/company')
+    mockAuthState = { ...mockAuthState, user: { id: 1, email: 'a@b.c', is_admin: false, created_at: '' } }
+    render(<Login />)
+    expect(mockNavigate).toHaveBeenCalledWith('/app/company', { replace: true })
+    mockSearchParams.delete('next')
+  })
 })

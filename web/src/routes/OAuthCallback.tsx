@@ -30,9 +30,11 @@ export default function OAuthCallback() {
     const errorMsg = searchParams.get('error')
 
     if (token) {
-      if (fragment.get('sso') === '1') rememberCompanySSO()
       loginWithToken(token)
-        .then(() => navigate(next, { replace: true }))
+        .then(() => {
+          if (fragment.get('sso') === '1') rememberCompanySSO() // only after a sign-in that worked
+          navigate(next, { replace: true })
+        })
         .catch(() => navigate('/login?oauth_error=Authentication+failed', { replace: true }))
       return
     }

@@ -648,6 +648,7 @@ func TestSSODirectoryPreCreatesCompanyMembers(t *testing.T) {
 		{"uid": "sub-off", "email": "off@aiagentlens.com", "is_active": false},
 		{"uid": "sub-out", "email": "out@example.com", "is_active": true},
 		{"uid": "sub-taken", "email": "taken@aiagentlens.com", "is_active": true},
+		{"uid": "", "email": "nouid@aiagentlens.com", "is_active": true},
 	}
 	for range 2 { // a second run changes nothing
 		if err := f.sso.SyncDirectory(ctx, "directory-token"); err != nil {
@@ -670,7 +671,7 @@ func TestSSODirectoryPreCreatesCompanyMembers(t *testing.T) {
 	if n := get("nakul@aiagentlens.com"); n.team != "member" || n.avatar != "" {
 		t.Fatalf("nakul = %+v (a picture from another site must be dropped)", n)
 	}
-	for _, email := range []string{"off@aiagentlens.com", "out@example.com"} {
+	for _, email := range []string{"off@aiagentlens.com", "out@example.com", "nouid@aiagentlens.com"} {
 		if r := get(email); r.id != 0 {
 			t.Fatalf("%s was created", email)
 		}

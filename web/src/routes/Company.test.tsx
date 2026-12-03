@@ -23,8 +23,19 @@ describe('Company page', () => {
   })
 
   it('tells people outside the company that the page is not for them', async () => {
-    vi.spyOn(api, 'getCompany').mockRejectedValue(new Error('not found'))
+    vi.spyOn(api, 'getCompany').mockResolvedValue(null)
     render(<MemoryRouter><Company /></MemoryRouter>)
     expect(await screen.findByText('This page is for members of the company only.')).toBeInTheDocument()
+  })
+
+  it('shows a retry, not a membership denial, when loading fails', async () => {
+    const spy = vi.spyOn(api, 'getCompany').mockRejectedValueOnce(new Error('Server error (500)'))
+      .mockResolvedValueOnce({ name: 'AIAgentLens', domain: 'aiagentlens.com', members: [], projects: [] })
+    render(<MemoryRouter><Company /></MemoryRouter>)
+    expect(await screen.findByText('The company could not be loaded.')).toBeInTheDocument()
+    expect(screen.queryByText('This page is for members of the company only.')).not.toBeInTheDocument()
+    screen.getByRole('button', { name: 'Try again' }).click()
+    expect(await screen.findByText('AIAgentLens')).toBeInTheDocument()
+    expect(spy).toHaveBeenCalledTimes(2)
   })
 })

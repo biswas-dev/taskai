@@ -1072,9 +1072,14 @@ class ApiClient {
     return this.request<GetCurrentUserResponse>('/api/me')
   }
 
-  /** The company from company SSO; rejects (404) for anyone outside it. */
-  async getCompany(): Promise<Company> {
-    return this.request<Company>('/api/company')
+  /** The company from company SSO, or null for anyone outside it (404). Other failures throw. */
+  async getCompany(): Promise<Company | null> {
+    const response = await fetch(`${this.baseURL}/api/company`, {
+      headers: this.token ? { Authorization: `Bearer ${this.token}` } : {},
+    })
+    if (response.status === 404) return null
+    if (!response.ok) throw new Error(`Server error (${response.status})`)
+    return response.json() as Promise<Company>
   }
 
   async updateProfile(data: { first_name: string; last_name: string }): Promise<GetCurrentUserResponse> {

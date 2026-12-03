@@ -20,16 +20,30 @@ function Avatar({ member }: { member: CompanyMember }) {
 /** Company page: everyone in the company and the projects they all share. */
 export default function Company() {
   const [company, setCompany] = useState<CompanyData | null>(null)
-  const [failed, setFailed] = useState(false)
+  const [state, setState] = useState<'loading' | 'ready' | 'outside' | 'error'>('loading')
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
-    api.getCompany().then(setCompany).catch(() => setFailed(true))
-  }, [])
+    let live = true
+    setState('loading')
+    api.getCompany()
+      .then(c => { if (!live) return; setCompany(c); setState(c ? 'ready' : 'outside') })
+      .catch(() => { if (live) setState('error') })
+    return () => { live = false }
+  }, [attempt])
 
-  if (failed) {
+  if (state === 'outside') {
     return <div className="p-6 text-sm text-dark-text-tertiary">This page is for members of the company only.</div>
   }
-  if (!company) {
+  if (state === 'error') {
+    return (
+      <div className="p-6 text-sm text-dark-text-tertiary">
+        The company could not be loaded.{' '}
+        <button type="button" className="underline" onClick={() => setAttempt(a => a + 1)}>Try again</button>
+      </div>
+    )
+  }
+  if (state === 'loading' || !company) {
     return <div className="p-6 text-sm text-dark-text-tertiary">Loading…</div>
   }
 

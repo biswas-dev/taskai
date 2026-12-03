@@ -73,6 +73,9 @@ func safeNext(raw string) string {
 	return raw
 }
 
+// SafeNext is safeNext for callers outside this package.
+func SafeNext(raw string) string { return safeNext(raw) }
+
 // loginRedirect is the quiet fallback for a silent attempt: the normal login
 // page, keeping where the user wanted to go.
 func (h *SSO) loginRedirect(w http.ResponseWriter, r *http.Request, next string) {

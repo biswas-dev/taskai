@@ -126,7 +126,7 @@ func (h *SSO) SyncDirectory(ctx context.Context, token string) error {
 	}
 	for _, u := range directory {
 		email, ok := h.companyEmail(u.Email)
-		if linked[u.UID] || !ok || !u.IsActive {
+		if u.UID == "" || linked[u.UID] || !ok || !u.IsActive {
 			continue
 		}
 		profile := db.SSOProfile{Subject: u.UID, Email: email, Name: strings.TrimSpace(u.Name), Picture: h.safePicture(u.Attributes.Avatar), Admin: h.isAdmin(u)}

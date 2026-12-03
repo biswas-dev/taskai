@@ -110,7 +110,7 @@ export default function Sidebar({ onCreateProject, onLogout, isOpen, onClose, is
   const [companyName, setCompanyName] = useState<string | null>(null)
   useEffect(() => {
     let live = true
-    api.getCompany().then(c => { if (live) setCompanyName(c.name) }).catch(() => { if (live) setCompanyName(null) })
+    api.getCompany().then(c => { if (live) setCompanyName(c ? c.name : null) }).catch(() => { if (live) setCompanyName(null) })
     return () => { live = false }
   }, [user?.id])
   const tagsPath = selectedProjectId ? `/app/projects/${selectedProjectId}/tags` : null
