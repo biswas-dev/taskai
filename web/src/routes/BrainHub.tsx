@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 import { ArtDefs } from '../components/BrainHubArt'
 import BrainHubConnect from '../components/BrainHubConnect'
 import BrainHubDiagram from '../components/BrainHubDiagram'
@@ -7,6 +7,7 @@ import BrainHubDownloads from '../components/BrainHubDownloads'
 import BrainHubHeroArt from '../components/BrainHubHeroArt'
 import BrainHubStoryboard from '../components/BrainHubStoryboard'
 import BrainHubTiles from '../components/BrainHubTiles'
+import SiteNav from '../components/SiteNav'
 import { BRAIN_HUB_REPO, useBrainHubRelease } from '../components/brainHubRelease'
 
 const REPO = BRAIN_HUB_REPO
@@ -35,21 +36,9 @@ export default function BrainHub() {
   return (
     <div className={inApp ? 'text-dark-text-primary' : 'min-h-screen bg-dark-bg-base text-dark-text-primary'}>
       <ArtDefs />
-      {!inApp && (
-        <nav className="sticky top-0 z-20 border-b border-dark-border-subtle bg-dark-bg-base/85 backdrop-blur">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-            <Link to="/" className="flex items-center gap-2.5 min-h-[44px] rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500">
-              <img src="/logo.svg" alt="" className="w-7 h-7" />
-              <span className="text-base font-semibold tracking-tight">TaskAI</span>
-            </Link>
-            <Link to="/signup" className="inline-flex min-h-[44px] items-center rounded-lg border border-dark-border-strong px-4 text-sm font-medium text-dark-text-secondary transition-colors hover:border-primary-500/60 hover:text-dark-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500">
-              Get started free
-            </Link>
-          </div>
-        </nav>
-      )}
+      {!inApp && <SiteNav />}
 
-      <main>
+      <main className={inApp ? undefined : 'pt-16'}>
         <header className="relative overflow-hidden">
           <div aria-hidden="true" className="bh-hero-bg pointer-events-none absolute inset-0" />
           <div className={`relative ${shell} pt-10 pb-6 md:pt-16 md:pb-8`}>
