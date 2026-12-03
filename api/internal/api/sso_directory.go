@@ -89,6 +89,8 @@ func (h *SSO) SyncDirectory(ctx context.Context, token string) error {
 		if _, ok := h.companyEmail(u.Email); !found || !u.IsActive || !ok {
 			if err := h.server.db.RemoveSSOMember(ctx, h.cfg.TeamID, m.UserID); err != nil {
 				errs = append(errs, err)
+			} else if blocked, _ := h.server.db.IsUserDeleted(ctx, m.UserID); blocked && h.server.collabManager != nil {
+				h.server.collabManager.DisconnectUser(m.UserID) // open wiki and notification sockets
 			}
 			continue
 		}

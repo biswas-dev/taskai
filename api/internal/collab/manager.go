@@ -249,6 +249,20 @@ func (m *Manager) closeAllConnections() {
 	}
 }
 
+// DisconnectUser closes every connection of one user. The read pump then
+// unregisters each client through the normal path.
+func (m *Manager) DisconnectUser(userID int64) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	for _, clients := range m.rooms {
+		for client := range clients {
+			if client.UserID == userID {
+				client.Conn.Close()
+			}
+		}
+	}
+}
+
 // GetRoomSize returns the number of clients in a room
 func (m *Manager) GetRoomSize(roomID string) int {
 	m.mu.RLock()

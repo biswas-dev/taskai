@@ -32,6 +32,10 @@ func (s *Server) HandleUserWebSocket(w http.ResponseWriter, r *http.Request) {
 		}
 		userID = claims.UserID
 	}
+	if blocked, err := s.db.IsUserDeleted(r.Context(), userID); err != nil || blocked {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
 
 	conn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {

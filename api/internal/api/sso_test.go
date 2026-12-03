@@ -17,9 +17,11 @@ import (
 
 	"github.com/go-jose/go-jose/v4"
 	"github.com/go-jose/go-jose/v4/jwt"
+	"github.com/gorilla/websocket"
 	"go.uber.org/zap/zaptest"
 
 	"taskai/internal/auth"
+	"taskai/internal/collab"
 	"taskai/internal/config"
 	"taskai/internal/db"
 )
@@ -481,5 +483,54 @@ func TestSSOEmptyConfigRefusesEverything(t *testing.T) {
 	}
 	if f.sso.safePicture("https:///avatars/a.png") != "" {
 		t.Error("accepted a picture with no configured origin")
+	}
+}
+
+func TestSSOAccountCannotLinkOtherProvider(t *testing.T) {
+	f := newSSOFixture(t)
+	id := tokenUser(t, f.login(t, member("sub-gary", "gary@aiagentlens.com"), nil))
+	if _, err := db.NewOAuthStore(f.ts.DB).LinkOAuthProvider(context.Background(), id, "google", "g-1"); err == nil {
+		t.Fatal("Google was linked to a company SSO account")
+	}
+	if _, err := db.NewOAuthStore(f.ts.DB).LinkOAuthProvider(context.Background(), f.owner, "google", "g-2"); err != nil {
+		t.Fatalf("a normal account could not link Google: %v", err)
+	}
+}
+
+func TestSSODisabledAccountLosesWebSockets(t *testing.T) {
+	f := newSSOFixture(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	f.ts.SetAuthService(auth.NewService("test-secret-key", time.Hour))
+	f.ts.SetCollabManager(collab.NewManager(ctx, zaptest.NewLogger(t)))
+	location := f.login(t, member("sub-greg", "greg@aiagentlens.com"), nil)
+	tokenUser(t, location)
+	_, fragment, _ := strings.Cut(location, "#token=")
+	jwtToken, _ := url.QueryUnescape(fragment)
+	srv := httptest.NewServer(http.HandlerFunc(f.ts.HandleUserWebSocket))
+	defer srv.Close()
+	wsURL := "ws" + strings.TrimPrefix(srv.URL, "http") + "/?token=" + url.QueryEscape(jwtToken)
+	conn, _, err := websocket.DefaultDialer.Dial(wsURL, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	time.Sleep(100 * time.Millisecond) // let the manager register the client
+
+	f.idp.users = []map[string]any{{"uid": "sub-greg", "email": "greg@aiagentlens.com", "is_active": false}}
+	if err := f.sso.SyncDirectory(context.Background(), "directory-token"); err != nil {
+		t.Fatal(err)
+	}
+	_ = conn.SetReadDeadline(time.Now().Add(3 * time.Second))
+	for {
+		if _, _, err := conn.ReadMessage(); err != nil {
+			if ne, ok := err.(interface{ Timeout() bool }); ok && ne.Timeout() {
+				t.Fatal("open socket of a disabled user stayed connected")
+			}
+			break
+		}
+	}
+	if _, resp, err := websocket.DefaultDialer.Dial(wsURL, nil); err == nil || resp == nil || resp.StatusCode != http.StatusUnauthorized {
+		t.Fatal("disabled user opened a new socket")
 	}
 }
