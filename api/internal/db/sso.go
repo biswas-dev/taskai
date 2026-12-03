@@ -222,3 +222,80 @@ func nullable(s string) any {
 	}
 	return s
 }
+
+// CompanyMember is one person in the company team, for the company page.
+type CompanyMember struct {
+	ID        int64  `json:"id"`
+	Name      string `json:"name"`
+	Email     string `json:"email"`
+	AvatarURL string `json:"avatar_url,omitempty"`
+	Role      string `json:"role"`
+	ViaSSO    bool   `json:"via_sso"`
+	Status    string `json:"status"` // active, not_signed_in or disabled
+}
+
+// CompanyProject is a project every company member can open.
+type CompanyProject struct {
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
+}
+
+// Company lists the team's members and shared projects. ok is false when the
+// viewer is not an active member of the team.
+func (db *DB) Company(ctx context.Context, teamID, viewerID int64) (name string, members []CompanyMember, projects []CompanyProject, ok bool, err error) {
+	var exists int
+	err = db.QueryRowContext(ctx, db.Rebind(`SELECT 1 FROM team_members WHERE team_id = ? AND user_id = ? AND status = 'active'`), teamID, viewerID).Scan(&exists)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil, nil, false, nil
+	}
+	if err != nil {
+		return "", nil, nil, false, err
+	}
+	if err = db.QueryRowContext(ctx, db.Rebind(`SELECT name FROM teams WHERE id = ?`), teamID).Scan(&name); err != nil {
+		return "", nil, nil, false, err
+	}
+	rows, err := db.QueryContext(ctx, db.Rebind(`SELECT u.id, COALESCE(u.name, ''), u.email, COALESCE(u.avatar_url, ''), tm.role,
+			EXISTS (SELECT 1 FROM oauth_providers op WHERE op.user_id = u.id AND op.provider = ?),
+			u.sso_disabled_at IS NOT NULL,
+			EXISTS (SELECT 1 FROM user_activity a WHERE a.user_id = u.id AND a.activity_type = 'login')
+		FROM team_members tm JOIN users u ON u.id = tm.user_id
+		WHERE tm.team_id = ? AND tm.status = 'active' AND u.deleted_at IS NULL
+		ORDER BY CASE tm.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END, lower(COALESCE(u.name, u.email))`), SSOProvider, teamID)
+	if err != nil {
+		return "", nil, nil, false, err
+	}
+	for rows.Next() {
+		var m CompanyMember
+		var disabled, signedIn bool
+		if err = rows.Scan(&m.ID, &m.Name, &m.Email, &m.AvatarURL, &m.Role, &m.ViaSSO, &disabled, &signedIn); err != nil {
+			rows.Close()
+			return "", nil, nil, false, err
+		}
+		switch {
+		case disabled:
+			m.Status = "disabled"
+		case !signedIn:
+			m.Status = "not_signed_in"
+		default:
+			m.Status = "active"
+		}
+		members = append(members, m)
+	}
+	rows.Close()
+	if err = rows.Err(); err != nil {
+		return "", nil, nil, false, err
+	}
+	prow, err := db.QueryContext(ctx, db.Rebind(`SELECT id, name FROM projects WHERE team_id = ? AND shared_with_team ORDER BY name`), teamID)
+	if err != nil {
+		return "", nil, nil, false, err
+	}
+	defer prow.Close()
+	for prow.Next() {
+		var p CompanyProject
+		if err = prow.Scan(&p.ID, &p.Name); err != nil {
+			return "", nil, nil, false, err
+		}
+		projects = append(projects, p)
+	}
+	return name, members, projects, true, prow.Err()
+}

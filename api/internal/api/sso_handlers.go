@@ -58,6 +58,29 @@ type ssoFlow struct {
 	Nonce    string    `json:"n"`
 	Verifier string    `json:"v"`
 	Issued   time.Time `json:"t"`
+	Next     string    `json:"x,omitempty"` // validated in-app path to return to
+	Silent   bool      `json:"q,omitempty"` // prompt=none: no SSO session falls back to /login quietly
+}
+
+// safeNext keeps only an in-app path, so the SSO return cannot send a user to
+// another site.
+func safeNext(raw string) string {
+	u, err := url.Parse(raw)
+	if raw == "" || err != nil || u.IsAbs() || u.Host != "" || !strings.HasPrefix(raw, "/") || strings.HasPrefix(raw, "//") ||
+		strings.ContainsAny(raw, "\\\r\n") || strings.HasPrefix(u.Path, "/api/") || strings.HasPrefix(u.Path, "/oauth/") || len(raw) > 1024 {
+		return ""
+	}
+	return raw
+}
+
+// loginRedirect is the quiet fallback for a silent attempt: the normal login
+// page, keeping where the user wanted to go.
+func (h *SSO) loginRedirect(w http.ResponseWriter, r *http.Request, next string) {
+	target := strings.TrimRight(h.cfg.AppURL, "/") + "/login"
+	if next != "" {
+		target += "?next=" + url.QueryEscape(next)
+	}
+	http.Redirect(w, r, target, http.StatusFound)
 }
 
 type ssoClaims struct {
@@ -117,17 +140,26 @@ func (h *SSO) setFlowCookie(w http.ResponseWriter, value string, maxAge int) {
 // HandleStart sends the browser to the identity provider. A user who already
 // has an SSO session there comes straight back signed in.
 func (h *SSO) HandleStart(w http.ResponseWriter, r *http.Request) {
+	next, silent := safeNext(r.URL.Query().Get("next")), r.URL.Query().Get("silent") == "1"
 	oauth, _, err := h.provider(r.Context())
 	if err != nil {
 		h.server.logger.Error("SSO provider discovery failed", zap.Error(err))
+		if silent {
+			h.loginRedirect(w, r, next)
+			return
+		}
 		h.fail(w, r, "Company sign-in is unavailable. Try again later.")
 		return
 	}
-	flow := ssoFlow{State: randomString(), Nonce: randomString(), Verifier: oauth2.GenerateVerifier(), Issued: time.Now()}
+	flow := ssoFlow{State: randomString(), Nonce: randomString(), Verifier: oauth2.GenerateVerifier(), Issued: time.Now(), Next: next, Silent: silent}
 	data, _ := json.Marshal(flow)
 	payload := base64.RawURLEncoding.EncodeToString(data)
 	h.setFlowCookie(w, payload+"."+h.sign(payload), int(ssoFlowLife.Seconds()))
-	http.Redirect(w, r, oauth.AuthCodeURL(flow.State, oidc.Nonce(flow.Nonce), oauth2.S256ChallengeOption(flow.Verifier)), http.StatusFound)
+	options := []oauth2.AuthCodeOption{oidc.Nonce(flow.Nonce), oauth2.S256ChallengeOption(flow.Verifier)}
+	if silent {
+		options = append(options, oauth2.SetAuthURLParam("prompt", "none"))
+	}
+	http.Redirect(w, r, oauth.AuthCodeURL(flow.State, options...), http.StatusFound)
 }
 
 func (h *SSO) readFlow(r *http.Request) (ssoFlow, bool) {
@@ -154,6 +186,11 @@ func (h *SSO) HandleCallback(w http.ResponseWriter, r *http.Request) {
 	h.setFlowCookie(w, "", -1)
 	q := r.URL.Query()
 	if !ok || subtle.ConstantTimeCompare([]byte(flow.State), []byte(q.Get("state"))) != 1 || q.Get("code") == "" {
+		// A silent attempt without an SSO session (login_required) is not an error.
+		if ok && flow.Silent {
+			h.loginRedirect(w, r, flow.Next)
+			return
+		}
 		h.fail(w, r, "The sign-in session expired. Try again.")
 		return
 	}
@@ -207,7 +244,11 @@ func (h *SSO) HandleCallback(w http.ResponseWriter, r *http.Request) {
 	}
 	h.server.LogUserActivity(ctx, userID, "login", GetClientIP(r), r.UserAgent())
 	// The fragment keeps the token out of server logs and Referer headers.
-	http.Redirect(w, r, strings.TrimRight(h.cfg.AppURL, "/")+"/oauth/callback#token="+url.QueryEscape(jwt), http.StatusFound)
+	target := strings.TrimRight(h.cfg.AppURL, "/") + "/oauth/callback#sso=1&token=" + url.QueryEscape(jwt)
+	if flow.Next != "" {
+		target += "&next=" + url.QueryEscape(flow.Next)
+	}
+	http.Redirect(w, r, target, http.StatusFound)
 }
 
 // profile turns verified claims into an account profile, or refuses the user.
@@ -241,4 +282,31 @@ func (h *SSO) safePicture(raw string) string {
 
 func (h *SSO) fail(w http.ResponseWriter, r *http.Request, message string) {
 	http.Redirect(w, r, strings.TrimRight(h.cfg.AppURL, "/")+"/login?oauth_error="+url.QueryEscape(message), http.StatusFound)
+}
+
+// HandleCompany returns the company page data: every member, how they got
+// access, and the projects all members share. Only company members may read it.
+func (h *SSO) HandleCompany(w http.ResponseWriter, r *http.Request) {
+	userID, ok := GetUserID(r)
+	if !ok {
+		respondError(w, http.StatusUnauthorized, "user not authenticated", "unauthorized")
+		return
+	}
+	name, members, projects, member, err := h.server.db.Company(r.Context(), h.cfg.TeamID, userID)
+	if err != nil {
+		h.server.logger.Error("company page query failed", zap.Error(err))
+		respondError(w, http.StatusInternalServerError, "failed to load the company", "internal_error")
+		return
+	}
+	if !member {
+		respondError(w, http.StatusNotFound, "not a company member", "not_found")
+		return
+	}
+	if members == nil {
+		members = []db.CompanyMember{}
+	}
+	if projects == nil {
+		projects = []db.CompanyProject{}
+	}
+	respondJSON(w, http.StatusOK, map[string]any{"name": name, "domain": h.cfg.EmailDomain, "members": members, "projects": projects})
 }

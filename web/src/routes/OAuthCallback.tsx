@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../state/AuthContext'
+import { rememberCompanySSO, safeNext } from '../lib/sso'
 
 /**
  * Handles the OAuth success redirect from the backend.
@@ -22,13 +23,16 @@ export default function OAuthCallback() {
     processed.current = true
 
     // Company SSO sends the token in the fragment so it never reaches server logs.
-    const token = new URLSearchParams(window.location.hash.slice(1)).get('token') || searchParams.get('token')
+    const fragment = new URLSearchParams(window.location.hash.slice(1))
+    const token = fragment.get('token') || searchParams.get('token')
+    const next = safeNext(fragment.get('next')) || '/app'
     if (window.location.hash) window.history.replaceState(null, '', window.location.pathname)
     const errorMsg = searchParams.get('error')
 
     if (token) {
+      if (fragment.get('sso') === '1') rememberCompanySSO()
       loginWithToken(token)
-        .then(() => navigate('/app', { replace: true }))
+        .then(() => navigate(next, { replace: true }))
         .catch(() => navigate('/login?oauth_error=Authentication+failed', { replace: true }))
       return
     }

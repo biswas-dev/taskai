@@ -3,6 +3,8 @@ import type { components, operations } from './api.types'
 
 // Re-export types for convenience
 export type User = components['schemas']['User']
+export type Company = components['schemas']['Company']
+export type CompanyMember = components['schemas']['CompanyMember']
 export type AuthResponse = components['schemas']['AuthResponse']
 export type SignupRequest = components['schemas']['SignupRequest']
 export type LoginRequest = components['schemas']['LoginRequest']
@@ -1068,6 +1070,11 @@ class ApiClient {
 
   async getCurrentUser(): Promise<GetCurrentUserResponse> {
     return this.request<GetCurrentUserResponse>('/api/me')
+  }
+
+  /** The company from company SSO; rejects (404) for anyone outside it. */
+  async getCompany(): Promise<Company> {
+    return this.request<Company>('/api/company')
   }
 
   async updateProfile(data: { first_name: string; last_name: string }): Promise<GetCurrentUserResponse> {
