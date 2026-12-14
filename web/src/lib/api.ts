@@ -1712,6 +1712,18 @@ class ApiClient {
     })
   }
 
+  listSecrets() {
+    return this.request<{ name: string; version: number }[]>('/api/secrets', { cache: 'no-store' })
+  }
+
+  saveSecret(name: string, value: string, version: number) {
+    return this.request<{ name: string; version: number }>(`/api/secrets/${encodeURIComponent(name)}`, {
+      method: 'PUT',
+      redirect: 'error',
+      body: JSON.stringify({ value, version }),
+    })
+  }
+
   // API key endpoints
   async getAPIKeys(): Promise<APIKey[]> {
     return this.request<APIKey[]>('/api/api-keys')

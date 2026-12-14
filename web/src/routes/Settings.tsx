@@ -5,6 +5,7 @@ import Button from '../components/ui/Button'
 import TextInput from '../components/ui/TextInput'
 import FormError from '../components/ui/FormError'
 import Select from '../components/ui/Select'
+import Secrets from '../components/Secrets'
 import TeamsPanel from '../components/TeamsPanel'
 import { apiClient, type CloudinaryCredentialResponse, type APIKey, type Invite, type ProjectInvitation } from '../lib/api'
 import type { FigmaCredentialsStatus } from '../lib/api'
@@ -1172,6 +1173,8 @@ export default function Settings() {
               </div>
             </div>
           </Card>
+
+          <Secrets />
 
           {/* API Keys Section */}
           <Card className="shadow-md" id="api-keys">
