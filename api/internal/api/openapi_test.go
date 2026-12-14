@@ -140,6 +140,10 @@ func buildTestRouter(server *Server) chi.Router {
 			r.Post("/settings/2fa/enable", server.Handle2FAEnable)
 			r.Post("/settings/2fa/disable", server.Handle2FADisable)
 
+			r.Get("/secrets", server.HandleSecrets)
+			r.Put("/secrets/{name}", server.HandleSecrets)
+			r.Post("/secrets/{name}/read", server.HandleSecrets)
+
 			r.Get("/api-keys", server.HandleListAPIKeys)
 			r.Post("/api-keys", server.HandleCreateAPIKey)
 			r.Delete("/api-keys/{id}", server.HandleDeleteAPIKey)

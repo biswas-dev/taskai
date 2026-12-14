@@ -106,6 +106,7 @@ services:
       - SSO_PICTURE_ORIGIN=${SSO_PICTURE_ORIGIN:-https://hub.aiagentlens.com}
       # Backup (Google Drive)
       - BACKUP_ENCRYPTION_KEY=${BACKUP_ENCRYPTION_KEY:-}
+      - TASKAI_VAULT_KEY=${TASKAI_VAULT_KEY:-}
       # APM — set APM_ENABLED=true to activate tracing.
       # Change OTEL_EXPORTER_OTLP_ENDPOINT to switch providers (no code changes).
       - APM_ENABLED=${APM_ENABLED:-false}

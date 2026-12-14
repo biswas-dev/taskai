@@ -2371,6 +2371,70 @@ paths:
 
   # ── API Keys ────────────────────────────────────────────────────────
 
+  /api/secrets:
+    get:
+      summary: List the current user's secret names and versions
+      security: [{BearerAuth: []}, {ApiKeyAuth: []}]
+      responses:
+        "200":
+          description: Secret metadata only
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [name, version]
+                  properties:
+                    name: {type: string}
+                    version: {type: integer}
+  /api/secrets/{name}:
+    put:
+      summary: Create with version zero or replace the specified version
+      security: [{BearerAuth: []}, {ApiKeyAuth: []}]
+      parameters:
+        - {in: path, name: name, required: true, schema: {type: string, pattern: '^[A-Za-z_][A-Za-z0-9_]{0,127}$'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [value, version]
+              properties:
+                value: {type: string, format: password, minLength: 1, description: Up to 16384 UTF-8 bytes without NUL}
+                version: {type: integer, minimum: 0}
+      responses:
+        "200":
+          description: Name and new version
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [name, version]
+                properties:
+                  name: {type: string}
+                  version: {type: integer}
+        "409": {description: Version conflict}
+  /api/secrets/{name}/read:
+    post:
+      summary: Read the current user's secret for immediate use
+      security: [{BearerAuth: []}, {ApiKeyAuth: []}]
+      parameters:
+        - {in: path, name: name, required: true, schema: {type: string}}
+      responses:
+        "200":
+          description: Do not cache or log this response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [value, version]
+                properties:
+                  value: {type: string, format: password}
+                  version: {type: integer}
+        "404": {description: No such secret for the current user}
+
   /api/api-keys:
     get:
       summary: List API Keys
