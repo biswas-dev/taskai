@@ -518,6 +518,9 @@ func main() {
 			r.Patch("/swim-lanes/{id}", server.HandleUpdateSwimLane)
 			r.Delete("/swim-lanes/{id}", server.HandleDeleteSwimLane)
 
+			r.Get("/projects/{projectId}/hubs", server.HandleProjectHubs)
+			r.Put("/projects/{projectId}/hubs", server.HandleProjectHubs)
+
 			// Wiki routes
 			r.Get("/projects/{projectId}/wiki/pages", server.HandleListWikiPages)
 			r.Post("/projects/{projectId}/wiki/pages", server.HandleCreateWikiPage)

@@ -1,0 +1,128 @@
+package api
+
+import (
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+)
+
+var validHubName = regexp.MustCompile(`^[\pL\pN\pM._ ()'’-]{1,128}$`)
+var hubAlias = regexp.MustCompile("^[a-f0-9]{12}$")
+
+type projectHub struct {
+	Name     string `json:"name"`
+	Member   string `json:"member"`
+	LastSeen int64  `json:"last_seen"`
+}
+
+// A link to a private project must not silently follow a change to team-wide access.
+func (s *Server) HandleProjectHubs(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	ctx := r.Context()
+	uid, ok := GetUserID(r)
+	if !ok {
+		respondError(w, 401, "authentication required", "unauthorized")
+		return
+	}
+	pid, e := strconv.ParseInt(chi.URLParam(r, "projectId"), 10, 64)
+	team, err := strconv.ParseInt(r.URL.Query().Get("team_id"), 10, 64)
+	if e != nil || pid <= 0 || err != nil || team < 0 {
+		respondError(w, 400, "invalid project or team", "invalid_input")
+		return
+	}
+	failure := func() { respondError(w, 500, "Hub directory unavailable", "internal_error") }
+	var member int64
+	err = s.db.QueryRowContext(ctx, `SELECT m.id FROM project_members m JOIN projects p ON p.id=m.project_id
+ WHERE m.project_id=$1 AND m.user_id=$2 AND (CASE WHEN p.shared_with_team THEN p.team_id ELSE 0 END)=$3`, pid, uid, team).Scan(&member)
+	if errors.Is(err, sql.ErrNoRows) {
+		respondError(w, 403, "access denied", "forbidden")
+		return
+	}
+	if err != nil {
+		failure()
+		return
+	}
+	now := time.Now().Unix()
+	cutoff := now - 300
+	if r.Method == http.MethodPut {
+		var input struct {
+			Alias string `json:"alias"`
+			Name  string `json:"name"`
+		}
+		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024))
+		dec.DisallowUnknownFields()
+		if dec.Decode(&input) != nil || dec.Decode(new(any)) != io.EOF || !hubAlias.MatchString(input.Alias) || !validHubName.MatchString(input.Name) || strings.TrimSpace(input.Name) == "" {
+			respondError(w, 400, "invalid Hub alias", "invalid_input")
+			return
+		}
+		tx, err := s.db.BeginTx(ctx, nil)
+		if err != nil {
+			failure()
+			return
+		}
+		defer tx.Rollback() //nolint:errcheck
+		// SQLite serializes writes. PostgreSQL needs a per-member lock for the cap.
+		if s.db.Driver != "sqlite" {
+			if err := tx.QueryRowContext(ctx, "SELECT id FROM project_members WHERE id=$1 FOR UPDATE", member).Scan(&member); err != nil {
+				failure()
+				return
+			}
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM project_hubs WHERE last_seen<$1`, cutoff); err != nil {
+			failure()
+			return
+		}
+		res, err := tx.ExecContext(ctx, `INSERT INTO project_hubs(member_id,audience,alias,last_seen,hub_name)
+ SELECT $1,$2,$3,$4,$5 WHERE (SELECT count(*) FROM project_hubs WHERE member_id=$1 AND (audience<>$2 OR alias<>$3))<64
+ ON CONFLICT(member_id,audience,alias) DO UPDATE SET last_seen=excluded.last_seen,hub_name=excluded.hub_name`, member, team, input.Alias, now, input.Name)
+		if err != nil {
+			failure()
+			return
+		}
+		n, err := res.RowsAffected()
+		if err != nil {
+			failure()
+			return
+		}
+		if n == 0 {
+			respondError(w, 429, "Hub limit reached", "rate_limited")
+			return
+		}
+		if tx.Commit() != nil {
+			failure()
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT h.hub_name,COALESCE(NULLIF(u.name,''),'Member'),h.last_seen
+ FROM project_hubs h JOIN project_members m ON m.id=h.member_id JOIN users u ON u.id=m.user_id
+ WHERE m.project_id=$1 AND h.audience=$2 AND h.last_seen>=$3 ORDER BY 2,h.hub_name`, pid, team, cutoff)
+	if err != nil {
+		failure()
+		return
+	}
+	defer rows.Close()
+	out := []projectHub{}
+	for rows.Next() {
+		var h projectHub
+		if rows.Scan(&h.Name, &h.Member, &h.LastSeen) != nil {
+			failure()
+			return
+		}
+		out = append(out, h)
+	}
+	if rows.Err() != nil {
+		failure()
+		return
+	}
+	respondJSON(w, 200, out)
+}

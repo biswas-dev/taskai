@@ -273,6 +273,30 @@ export interface paths {
         patch: operations["updateProject"];
         trace?: never;
     };
+    "/api/projects/{projectId}/hubs": {
+        parameters: {
+            query: {
+                /** @description Linked team ID, or zero for private projects */
+                team_id: number;
+            };
+            header?: never;
+            path: {
+                /** @description Project ID */
+                projectId: components["parameters"]["ProjectIdPath"];
+            };
+            cookie?: never;
+        };
+        /** List project Hubs active in the last five minutes */
+        get: operations["listProjectHubs"];
+        /** Record a project Hub check-in */
+        put: operations["checkInProjectHub"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{projectId}/tasks": {
         parameters: {
             query?: never;
@@ -3263,6 +3287,92 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
+        };
+    };
+    listProjectHubs: {
+        parameters: {
+            query: {
+                /** @description Linked team ID, or zero for private projects */
+                team_id: number;
+            };
+            header?: never;
+            path: {
+                /** @description Project ID */
+                projectId: components["parameters"]["ProjectIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Active Hubs */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        name: string;
+                        member: string;
+                        /**
+                         * Format: int64
+                         * @description Unix seconds
+                         */
+                        last_seen: number;
+                    }[];
+                };
+            };
+            /** @description Project member or team mismatch */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    checkInProjectHub: {
+        parameters: {
+            query: {
+                /** @description Linked team ID, or zero for private projects */
+                team_id: number;
+            };
+            header?: never;
+            path: {
+                /** @description Project ID */
+                projectId: components["parameters"]["ProjectIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    alias: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Check-in accepted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Project member or team mismatch */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Hub limit reached */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     listTasks: {
