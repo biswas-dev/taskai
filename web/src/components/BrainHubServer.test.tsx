@@ -12,7 +12,7 @@ describe('BrainHubServer', () => {
   it('shows the Mac steps first and switches system', () => {
     render(<BrainHubServer />)
     expect(screen.getByRole('button', { name: 'Mac', pressed: true })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Download DMG' })).toHaveAttribute('href', expect.stringContaining('/api/brain-hub/latest/hub-mac-dmg'))
+    expect(screen.getByRole('link', { name: 'Download DMG' })).toHaveAttribute('href', expect.stringContaining('/api/brain-hub/latest/hub-mac-dmg-v1'))
     expect(document.body).toHaveTextContent('shasum -a 256 -c -')
     expect(document.body).not.toHaveTextContent('bootstrap.sh')
     fireEvent.click(screen.getByRole('button', { name: 'Linux' }))
@@ -48,7 +48,7 @@ describe('BrainHubServer', () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
     render(<BrainHubServer />)
     fireEvent.click(screen.getByRole('button', { name: 'Copy' }))
-    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('https://taskai.cc/api/brain-hub/latest/hub-mac-dmg'))
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('https://taskai.cc/api/brain-hub/latest/hub-mac-dmg-v1'))
     expect(await screen.findByText('Copied')).toBeInTheDocument()
     Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
     fireEvent.click(screen.getByRole('button', { name: /Cop/ }))

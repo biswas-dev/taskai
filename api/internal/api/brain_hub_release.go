@@ -218,7 +218,7 @@ func (s *Server) HandleBrainHubRelease(w http.ResponseWriter, r *http.Request) {
 func (s *Server) HandleBrainHubLatest(w http.ResponseWriter, r *http.Request) {
 	platform := chi.URLParam(r, "platform")
 	// The combined Mac installer has its own release cycle.
-	if platform == "hub-mac-dmg" {
+	if platform == "hub-mac-dmg" || platform == "hub-mac-dmg-v1" {
 		w.Header().Set("Cache-Control", "no-store")
 		http.Redirect(w, r, brainHubAssetsPrefix+"mac-install-v1/BrainHub-Mac.dmg", http.StatusFound)
 		return
