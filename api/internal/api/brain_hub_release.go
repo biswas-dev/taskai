@@ -217,6 +217,12 @@ func (s *Server) HandleBrainHubRelease(w http.ResponseWriter, r *http.Request) {
 // redirects to the releases page. It never redirects anywhere else.
 func (s *Server) HandleBrainHubLatest(w http.ResponseWriter, r *http.Request) {
 	platform := chi.URLParam(r, "platform")
+	// The combined Mac installer has its own release cycle.
+	if platform == "hub-mac-dmg" {
+		w.Header().Set("Cache-Control", "no-store")
+		http.Redirect(w, r, brainHubAssetsPrefix+"mac-install-v1/BrainHub-Mac.dmg", http.StatusFound)
+		return
+	}
 	match, ok := brainHubPlatforms[platform]
 	hubFile, isHub := brainHubHubPlatforms[platform]
 	if !ok && !isHub {

@@ -357,3 +357,13 @@ func TestBrainHubPartialFetchRetriesSoon(t *testing.T) {
 		t.Errorf("the failure must be remembered for a minute: %d calls", calls.Load())
 	}
 }
+
+func TestMacInstallerDownload(t *testing.T) {
+	r := chi.NewRouter()
+	r.Get("/api/brain-hub/latest/{platform}", (&Server{}).HandleBrainHubLatest)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest("GET", "/api/brain-hub/latest/hub-mac-dmg", nil))
+	if w.Code != 302 || w.Header().Get("Location") != brainHubAssetsPrefix+"mac-install-v1/BrainHub-Mac.dmg" {
+		t.Fatal(w.Code, w.Header())
+	}
+}
