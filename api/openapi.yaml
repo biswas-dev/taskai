@@ -458,6 +458,63 @@ paths:
 
   # ── Tasks ───────────────────────────────────────────────────────────
 
+  /api/projects/{projectId}/hubs:
+    parameters:
+      - $ref: "#/components/parameters/ProjectIdPath"
+      - in: query
+        name: team_id
+        required: true
+        description: Linked team ID, or zero for private projects
+        schema: {type: integer, format: int64, minimum: 0}
+    get:
+      summary: List project Hubs active in the last five minutes
+      operationId: listProjectHubs
+      tags: [Projects]
+      security:
+        - BearerAuth: []
+        - ApiKeyAuth: []
+      responses:
+        "200":
+          description: Active Hubs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [name, member, last_seen]
+                  properties:
+                    name: {type: string}
+                    member: {type: string}
+                    last_seen: {type: integer, format: int64, description: Unix seconds}
+        "403":
+          description: Project member or team mismatch
+    put:
+      summary: Record a project Hub check-in
+      operationId: checkInProjectHub
+      tags: [Projects]
+      security:
+        - BearerAuth: []
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [alias, name]
+              properties:
+                name: {type: string, minLength: 1, maxLength: 128}
+                alias: {type: string, pattern: "^[a-f0-9]{12}$"}
+      responses:
+        "204":
+          description: Check-in accepted
+        "403":
+          description: Project member or team mismatch
+        "429":
+          description: Hub limit reached
+
   /api/projects/{projectId}/tasks:
     get:
       summary: List Tasks

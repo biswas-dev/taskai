@@ -78,6 +78,8 @@ func buildTestRouter(server *Server) chi.Router {
 			r.Patch("/projects/{id}", server.HandleUpdateProject)
 			r.Delete("/projects/{id}", server.HandleDeleteProject)
 
+			r.Get("/projects/{projectId}/hubs", server.HandleProjectHubs)
+			r.Put("/projects/{projectId}/hubs", server.HandleProjectHubs)
 			r.Get("/projects/{projectId}/tasks", server.HandleListTasks)
 			r.Post("/projects/{projectId}/tasks", server.HandleCreateTask)
 			r.Get("/projects/{projectId}/tasks/{taskNumber}", server.HandleGetTaskByNumber)
