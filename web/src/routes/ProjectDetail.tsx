@@ -9,6 +9,7 @@ import BoardFilterBar, { applyBoardFilters } from '../components/board/BoardFilt
 import Select from '../components/ui/Select'
 import { useDialog } from '../state/DialogContext'
 
+const ProjectHubs = lazy(() => import('./ProjectHubs'))
 const WikiContent = lazy(() => import('../components/WikiContent'))
 const ProjectSettings = lazy(() => import('./ProjectSettings'))
 const Roadmap = lazy(() => import('./Roadmap'))
@@ -369,6 +370,14 @@ export default function ProjectDetail() {
                 </svg>
                 {activeTab === 'wiki' && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-500" />}
               </button>
+              <button
+                onClick={() => setSearchParams({ tab: 'hubs' })}
+                aria-pressed={activeTab === 'hubs'}
+                className={`relative p-3 text-sm font-medium transition-colors ${activeTab === 'hubs' ? 'text-primary-400' : 'text-dark-text-secondary hover:text-dark-text-primary'}`}
+              >
+                Hubs
+                {activeTab === 'hubs' && <span className="absolute bottom-0 inset-x-0 h-0.5 bg-primary-500" />}
+              </button>
               {/* Roadmap icon tab */}
               <button
                 onClick={() => setSearchParams({ tab: 'roadmap' })}
@@ -531,6 +540,12 @@ export default function ProjectDetail() {
             </DragOverlay>
 
           </DndContext>
+        )}
+
+        {activeTab === 'hubs' && project && project.id === Number(projectId) && (
+          <Suspense fallback={<p className="p-6">Loading Hubs…</p>}>
+            <ProjectHubs key={`${project.id}-${project.shared_with_team}-${project.team_id}`} project={project} />
+          </Suspense>
         )}
 
         {activeTab === 'wiki' && (

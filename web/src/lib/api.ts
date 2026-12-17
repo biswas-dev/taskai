@@ -1099,6 +1099,11 @@ class ApiClient {
     return this.request<Project[]>('/api/projects')
   }
 
+  getProjectHubs(id: number, teamId: number) {
+    type Rows = operations['listProjectHubs']['responses'][200]['content']['application/json']
+    return this.request<Rows>(`/api/projects/${id}/hubs?team_id=${teamId}`)
+  }
+
   async getProject(id: number): Promise<Project> {
     return this.request<Project>('/api/projects/' + id)
   }
