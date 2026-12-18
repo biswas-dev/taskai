@@ -518,6 +518,8 @@ func main() {
 			r.Patch("/swim-lanes/{id}", server.HandleUpdateSwimLane)
 			r.Delete("/swim-lanes/{id}", server.HandleDeleteSwimLane)
 
+			r.Get("/projects/{projectId}/hub-activity", server.HandleHubActivity)
+			r.Post("/projects/{projectId}/hub-activity", server.HandleHubActivity)
 			r.Get("/projects/{projectId}/hubs", server.HandleProjectHubs)
 			r.Put("/projects/{projectId}/hubs", server.HandleProjectHubs)
 

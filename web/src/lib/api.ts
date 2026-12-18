@@ -1099,6 +1099,17 @@ class ApiClient {
     return this.request<Project[]>('/api/projects')
   }
 
+  getHubActivity(id: number, team: number, view: 'team' | 'mine' | 'inbox') {
+    type Rows = operations['listHubActivity']['responses'][200]['content']['application/json']
+    return this.request<Rows>(`/api/projects/${id}/hub-activity?team_id=${team}&view=${view}`)
+  }
+
+  postHubActivity(id: number, team: number, message: operations['postHubActivity']['requestBody']['content']['application/json']) {
+    return this.request<{ id: number }>(`/api/projects/${id}/hub-activity?team_id=${team}`, {
+      method: 'POST', body: JSON.stringify(message),
+    })
+  }
+
   getProjectHubs(id: number, teamId: number) {
     type Rows = operations['listProjectHubs']['responses'][200]['content']['application/json']
     return this.request<Rows>(`/api/projects/${id}/hubs?team_id=${teamId}`)

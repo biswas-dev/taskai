@@ -273,6 +273,29 @@ export interface paths {
         patch: operations["updateProject"];
         trace?: never;
     };
+    "/api/projects/{projectId}/hub-activity": {
+        parameters: {
+            query: {
+                team_id: number;
+            };
+            header?: never;
+            path: {
+                /** @description Project ID */
+                projectId: components["parameters"]["ProjectIdPath"];
+            };
+            cookie?: never;
+        };
+        /** Read the last 50 team updates or addressed messages from the last seven days */
+        get: operations["listHubActivity"];
+        put?: never;
+        /** Post a team-visible update, Hub message or reply */
+        post: operations["postHubActivity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{projectId}/hubs": {
         parameters: {
             query: {
@@ -3287,6 +3310,98 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
+        };
+    };
+    listHubActivity: {
+        parameters: {
+            query: {
+                team_id: number;
+                view?: "team" | "mine" | "inbox";
+            };
+            header?: never;
+            path: {
+                /** @description Project ID */
+                projectId: components["parameters"]["ProjectIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Newest first, with flags relative to the authenticated account */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        id: number;
+                        member: string;
+                        agent: string;
+                        /** Format: int64 */
+                        sent: number;
+                        body: string;
+                        /** Format: int64 */
+                        reply_to: number;
+                        reply_agent: string;
+                        to_hub: string;
+                        mine: boolean;
+                        to_me: boolean;
+                    }[];
+                };
+            };
+            /** @description Active project and team membership required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    postHubActivity: {
+        parameters: {
+            query: {
+                team_id: number;
+            };
+            header?: never;
+            path: {
+                /** @description Project ID */
+                projectId: components["parameters"]["ProjectIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    body: string;
+                    agent?: string;
+                    /** Format: int64 */
+                    reply_to?: number;
+                    to_hub?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Message posted */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        id: number;
+                    };
+                };
+            };
+            /** @description Active team and project write access required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     listProjectHubs: {

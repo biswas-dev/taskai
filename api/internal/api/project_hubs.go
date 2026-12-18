@@ -41,7 +41,8 @@ func (s *Server) HandleProjectHubs(w http.ResponseWriter, r *http.Request) {
 	failure := func() { respondError(w, 500, "Hub directory unavailable", "internal_error") }
 	var member int64
 	err = s.db.QueryRowContext(ctx, `SELECT m.id FROM project_members m JOIN projects p ON p.id=m.project_id
- WHERE m.project_id=$1 AND m.user_id=$2 AND (CASE WHEN p.shared_with_team THEN p.team_id ELSE 0 END)=$3`, pid, uid, team).Scan(&member)
+ WHERE m.project_id=$1 AND m.user_id=$2 AND (CASE WHEN p.shared_with_team THEN p.team_id ELSE 0 END)=$3
+ AND (NOT p.shared_with_team OR EXISTS (SELECT 1 FROM team_members tm WHERE tm.team_id=p.team_id AND tm.user_id=m.user_id AND tm.status='active'))`, pid, uid, team).Scan(&member)
 	if errors.Is(err, sql.ErrNoRows) {
 		respondError(w, 403, "access denied", "forbidden")
 		return
@@ -105,7 +106,8 @@ func (s *Server) HandleProjectHubs(w http.ResponseWriter, r *http.Request) {
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT h.hub_name,COALESCE(NULLIF(u.name,''),'Member'),h.last_seen
  FROM project_hubs h JOIN project_members m ON m.id=h.member_id JOIN users u ON u.id=m.user_id
- WHERE m.project_id=$1 AND h.audience=$2 AND h.last_seen>=$3 ORDER BY 2,h.hub_name`, pid, team, cutoff)
+ WHERE m.project_id=$1 AND h.audience=$2 AND h.last_seen>=$3
+ AND (h.audience=0 OR EXISTS (SELECT 1 FROM team_members tm WHERE tm.team_id=h.audience AND tm.user_id=m.user_id AND tm.status='active')) ORDER BY 2,h.hub_name`, pid, team, cutoff)
 	if err != nil {
 		failure()
 		return

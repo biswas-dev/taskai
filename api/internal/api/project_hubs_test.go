@@ -57,6 +57,9 @@ func TestProjectHubDirectory(t *testing.T) {
 		t.Fatal(err)
 	}
 	team := fmt.Sprint(teamID)
+	call(b, p, team, "GET", nil, 403)
+	addTeamMembership(t, s, teamID, a, "owner", "active")
+	addTeamMembership(t, s, teamID, b, "member", "active")
 	call(a, p, "0", "GET", nil, 403)
 	if strings.TrimSpace(call(a, p, team, "GET", nil, 200)) != "[]" {
 		t.Fatal("private entries visible to team")
@@ -64,6 +67,14 @@ func TestProjectHubDirectory(t *testing.T) {
 	call(b, p, team, "PUT", data, 204)
 	if !strings.Contains(call(a, p, team, "GET", nil, 200), data["name"]) {
 		t.Fatal("missing team Hub")
+	}
+	if _, err := s.DB.Exec("UPDATE team_members SET status='inactive' WHERE user_id=$1", b); err != nil {
+		t.Fatal(err)
+	}
+	call(b, p, team, "PUT", data, 403)
+	call(b, p, team, "GET", nil, 403)
+	if strings.TrimSpace(call(a, p, team, "GET", nil, 200)) != "[]" {
+		t.Fatal("inactive Hub")
 	}
 	if _, err := s.DB.Exec("DELETE FROM project_members WHERE user_id=$1 AND project_id=$2", b, p); err != nil {
 		t.Fatal(err)
