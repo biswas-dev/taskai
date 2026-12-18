@@ -60,7 +60,7 @@ export default function ProjectHubs({ project }: { project: Project }) {
             </table>
           ) : <p role="status" className="p-4 text-dark-text-secondary">{rows === undefined ? 'Loading Hubs…' : rows === null ? 'Could not load Hubs. Check your project access and refresh.' : 'No recent check-ins.'}</p>}
         </div>
-        {id && team && rows ? <HubMailbox id={id} team={team} hubs={rows} /> : null}
+        {id && team && rows ? <HubMailbox key={`${id}:${team}`} id={id} team={team} hubs={rows} /> : null}
         <h3 className="font-semibold text-dark-text-primary">Connect your Hub to {project.name}</h3>
         <ol className="list-decimal pl-5 space-y-2 text-sm text-dark-text-secondary">
           <li>Open <strong>Settings → Updates</strong> on your Hub server. Use version 0.1.35 or later.</li>

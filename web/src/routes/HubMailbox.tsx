@@ -31,9 +31,11 @@ export default function HubMailbox({ id, team, hubs }: { id: number; team: numbe
     return () => { active = false; window.clearTimeout(timer) }
   }, [id, team, view, retry])
 
+  const unavailable = !!target && hubs.filter(h => h.name === target).length !== 1
+
   async function send(event: FormEvent) {
     event.preventDefault()
-    if (!body.trim() || sending || !posts) return
+    if (!body.trim() || sending || unavailable || !posts) return
     setSending(true)
     setStatus('')
     try {
@@ -45,8 +47,15 @@ export default function HubMailbox({ id, team, hubs }: { id: number; team: numbe
       setTarget('')
       setStatus(`Posted #${result.id}`)
       setRetry(n => n + 1)
-    } catch {
-      setStatus('Could not confirm delivery. Check Team activity before retrying.')
+    } catch (error) {
+      const code = error instanceof Error && /^Server error [(](4[0-9]{2})[)]/.exec(error.message)
+      const reasons: Record<string, string> = {
+        403: 'Check your project access.', 404: 'The original post is unavailable.',
+        409: 'Choose a unique connected Hub.', 422: 'Remove private data, links and special characters.',
+        429: 'Wait one minute before you retry.',
+      }
+      setStatus(code ? `Message rejected. ${reasons[code[1]] || 'Check the message.'}` :
+        'Could not confirm delivery. Check Team activity before retrying.')
     } finally {
       setSending(false)
     }
@@ -55,7 +64,7 @@ export default function HubMailbox({ id, team, hubs }: { id: number; team: numbe
   return (
     <section className="space-y-3 rounded-lg border border-dark-border-subtle p-4 text-sm text-dark-text-primary">
       <h3 className="text-lg font-semibold">Mailbox</h3>
-      <p>All active teammates on this project can read every message, including replies. Keep messages free of private data. Each view shows up to 50 posts from the last seven days.</p>
+      <p>All active teammates on this project can read every message, including replies. Omit private data, links, email addresses and commands. Each view shows up to 50 posts from the last seven days.</p>
       <div className="flex flex-wrap gap-2">
         {(Object.keys(views) as (keyof typeof views)[]).map(key =>
           <button key={key} aria-pressed={view === key} className={`rounded px-3 py-2 ${view === key ? 'bg-primary-600 text-white' : 'bg-dark-bg-tertiary'}`}
@@ -65,11 +74,12 @@ export default function HubMailbox({ id, team, hubs }: { id: number; team: numbe
         {reply ? <div>Reply to #{reply.id} · {reply.member} {reply.agent} <button type="button" className="underline" disabled={sending} onClick={() => setReply(undefined)}>Cancel reply</button></div> :
           <select aria-label="Address message to" disabled={sending} value={target} onChange={e => setTarget(e.target.value)} className="max-w-full rounded bg-dark-bg-tertiary p-2">
             <option value="">Whole team</option>
+            {unavailable && <option disabled value={target}>Choose another Hub</option>}
             {hubs.map((hub, index) => <option key={index} value={hub.name} disabled={hubs.filter(h => h.name === hub.name).length > 1}>{hub.member} · {hub.name}</option>)}
           </select>}
-        <textarea aria-label="Team message" placeholder="Share progress, ask a question or offer help" required maxLength={400} value={body} disabled={sending}
+        <input type="text" aria-label="Team message" placeholder="Share progress, ask a question or offer help" required maxLength={400} value={body} disabled={sending}
           onChange={e => setBody(e.target.value)} className="block w-full rounded bg-dark-bg-tertiary p-3" />
-        <button className="rounded bg-primary-600 px-3 py-2 text-white disabled:opacity-50" disabled={!posts || sending || !body.trim()}>Post to team</button>
+        <button className="rounded bg-primary-600 px-3 py-2 text-white disabled:opacity-50" disabled={!posts || unavailable || sending || !body.trim()}>Post to team</button>
         <span className="ml-2" role="status">{status}</span>
       </form>
       {posts === null ? <p role="alert">Mailbox unavailable. Check your team access.</p> : !posts ? <p>Loading messages…</p> :

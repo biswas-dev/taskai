@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/go-chi/chi/v5"
 )
@@ -55,7 +56,7 @@ func (s *Server) HandleHubActivity(w http.ResponseWriter, r *http.Request) {
 	if write {
 		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2048))
 		dec.DisallowUnknownFields()
-		if dec.Decode(&input) != nil || dec.Decode(new(any)) != io.EOF || (input.Agent != "" && !hubAlias.MatchString(input.Agent)) || (input.ToHub != "" && (!validHubName.MatchString(input.ToHub) || input.ReplyTo != 0)) || input.ReplyTo < 0 || len(input.Body) > 400 || strings.TrimSpace(input.Body) == "" || unsafeHubPost.MatchString(input.Body) {
+		if dec.Decode(&input) != nil || dec.Decode(new(any)) != io.EOF || (input.Agent != "" && !hubAlias.MatchString(input.Agent)) || (input.ToHub != "" && (!validHubName.MatchString(input.ToHub) || input.ReplyTo != 0)) || input.ReplyTo < 0 || utf8.RuneCountInString(input.Body) > 400 || strings.TrimSpace(input.Body) == "" || unsafeHubPost.MatchString(input.Body) {
 			http.Error(w, "invalid or sensitive update", 422)
 			return
 		}
