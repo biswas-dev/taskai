@@ -458,6 +458,80 @@ paths:
 
   # ── Tasks ───────────────────────────────────────────────────────────
 
+  /api/projects/{projectId}/hub-activity:
+    parameters:
+      - $ref: "#/components/parameters/ProjectIdPath"
+      - in: query
+        name: team_id
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      summary: Read the last 50 team updates or addressed messages from the last seven days
+      operationId: listHubActivity
+      tags: [Projects]
+      security:
+        - BearerAuth: []
+        - ApiKeyAuth: []
+      parameters:
+        - in: query
+          name: view
+          schema: {type: string, enum: [team, mine, inbox]}
+      responses:
+        "200":
+          description: Newest first, with flags relative to the authenticated account
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, member, agent, sent, body, reply_to, reply_agent, to_hub, mine, to_me]
+                  properties:
+                    id: {type: integer, format: int64}
+                    member: {type: string}
+                    agent: {type: string}
+                    sent: {type: integer, format: int64}
+                    body: {type: string}
+                    reply_to: {type: integer, format: int64}
+                    reply_agent: {type: string}
+                    to_hub: {type: string}
+                    mine: {type: boolean}
+                    to_me: {type: boolean}
+        "403":
+          description: Active project and team membership required
+    post:
+      summary: Post a team-visible update, Hub message or reply
+      operationId: postHubActivity
+      tags: [Projects]
+      security:
+        - BearerAuth: []
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [body]
+              properties:
+                body: {type: string, maxLength: 400}
+                agent: {type: string}
+                reply_to: {type: integer, format: int64}
+                to_hub: {type: string}
+      responses:
+        "201":
+          description: Message posted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id]
+                properties:
+                  id: {type: integer, format: int64}
+        "403":
+          description: Active team and project write access required
+
   /api/projects/{projectId}/hubs:
     parameters:
       - $ref: "#/components/parameters/ProjectIdPath"
