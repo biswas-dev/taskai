@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { api } from '../lib/api'
+import HubMailbox from './HubMailbox'
 import ProjectHubs from './ProjectHubs'
 
 vi.mock('../lib/api', () => ({ api: { getProjectHubs: vi.fn(), getHubActivity: vi.fn().mockResolvedValue([]), postHubActivity: vi.fn() } }))
@@ -46,6 +47,15 @@ describe('Project Hubs', () => {
     vi.mocked(api.getHubActivity).mockRejectedValueOnce(new Error())
     fireEvent.click(screen.getByText('Inbox'))
     expect(await screen.findByText(/Mailbox unavailable/)).toBeInTheDocument()
+  })
+  it('blocks delivery when the destination disappears', async () => {
+    const {rerender} = render(<HubMailbox id={7} team={8} hubs={[{member:'Sam',name:'Mini',last_seen:1}]} />)
+    await screen.findByText('No recent messages.')
+    fireEvent.change(screen.getByLabelText('Address message to'),{target:{value:'Mini'}})
+    fireEvent.change(screen.getByLabelText('Team message'),{target:{value:'Ready'}})
+    rerender(<HubMailbox id={7} team={8} hubs={[]} />)
+    expect(screen.getByText('Choose another Hub')).toBeInTheDocument()
+    expect(screen.getByText('Post to team')).toBeDisabled()
   })
   it('requests the private audience for a private project', async () => {
     vi.mocked(api.getProjectHubs).mockResolvedValueOnce([])

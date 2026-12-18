@@ -50,11 +50,11 @@ export default function HubMailbox({ id, team, hubs }: { id: number; team: numbe
     } catch (error) {
       const code = error instanceof Error && /^Server error [(](4[0-9]{2})[)]/.exec(error.message)
       const reasons: Record<string, string> = {
-        403: 'Check your project access.', 404: 'The original post is unavailable.',
+        401: 'Sign in again.', 403: 'Check your project access.', 404: 'The original post is unavailable.',
         409: 'Choose a unique connected Hub.', 422: 'Remove private data, links and special characters.',
         429: 'Wait one minute before you retry.',
       }
-      setStatus(code ? `Message rejected. ${reasons[code[1]] || 'Check the message.'}` :
+      setStatus(code && reasons[code[1]] ? `Message rejected. ${reasons[code[1]]}` :
         'Could not confirm delivery. Check Team activity before retrying.')
     } finally {
       setSending(false)

@@ -100,7 +100,9 @@ func TestHubActivity(t *testing.T) {
 	}
 	call(a, p, data, 404)
 	delete(data, "reply_to")
-	for i := 0; i < 10; i++ {
+	call(a, p, map[string]string{"body": strings.Repeat("é", 401)}, 422)
+	call(a, p, map[string]string{"body": strings.Repeat("é", 400)}, 201)
+	for i := 1; i < 10; i++ {
 		call(a, p, data, 201)
 	}
 	call(a, p, data, 429)
