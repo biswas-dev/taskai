@@ -28,6 +28,16 @@ describe('BrainHub', () => {
     expect(screen.queryByText(/private (repo|repository|code|source)/i)).toBeNull()
   })
 
+  it('links to the guide and explains the limits on forks and project messages', () => {
+    render(<BrainHub />)
+    const guide = screen.getByRole('region', { name: 'Feature guide' })
+    expect(screen.getByRole('link', { name: 'read the feature guide' })).toHaveAttribute('href', '#features')
+    expect(guide.id).toBe('features')
+    expect(within(guide).getByText('Fork Conversation')).toBeInTheDocument()
+    expect(guide).toHaveTextContent('All active project members can read it')
+    expect(guide).toHaveTextContent('The encrypted Hub vault is separate from TaskAI')
+  })
+
   it('has the downloads and the features', () => {
     render(<BrainHub />)
     expect(screen.getByRole('heading', { level: 2, name: 'Download the apps' })).toBeInTheDocument()
@@ -47,6 +57,7 @@ describe('BrainHub', () => {
       'How it works',
       'Watch the data move',
       'One brain, five superpowers',
+      'Feature guide',
       'Connect Brain Hub to TaskAI',
       'License',
     ])

@@ -66,7 +66,7 @@ export const TOPICS: Topic[] = [
   },
   {
     id: 'memory', tab: 'Shared memory', kind: 'server', head: 'Shared memory',
-    intro: [['What one agent learns, every agent can use. It is advice, not permission.']],
+    intro: [['Agents reuse lessons within their category. Review each lesson before you publish it.']],
     show: ['mem', 'term', 'hubs', 'taskai', 'synclinks'],
   },
   {
