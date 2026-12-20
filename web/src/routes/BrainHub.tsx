@@ -4,7 +4,7 @@ import { ArtDefs } from '../components/BrainHubArt'
 import BrainHubConnect from '../components/BrainHubConnect'
 import BrainHubDiagram from '../components/BrainHubDiagram'
 import BrainHubDownloads from '../components/BrainHubDownloads'
-import BrainHubFeatures from '../components/BrainHubFeatures'
+import BrainHubGuide from '../components/BrainHubGuide'
 import BrainHubHeroArt from '../components/BrainHubHeroArt'
 import BrainHubServer from '../components/BrainHubServer'
 import BrainHubStoryboard from '../components/BrainHubStoryboard'
@@ -117,7 +117,7 @@ export default function BrainHub() {
 
         <section id="features" aria-labelledby="brain-hub-features" className={`${shell} mt-16 scroll-mt-24 md:mt-24`}>
           <Heading id="brain-hub-features" eyebrow="How to use Brain Hub" sub="Choose a topic for steps, shortcuts and access limits. Some controls require a newer Mac client than the standard download.">Feature guide</Heading>
-          <BrainHubFeatures />
+          <BrainHubGuide />
           <a className={`mt-5 inline-block ${linkClass}`} href={`${REPO}#feature-guide`}>Read the full guide on GitHub</a>
         </section>
 
