@@ -4,6 +4,7 @@ import { ArtDefs } from '../components/BrainHubArt'
 import BrainHubConnect from '../components/BrainHubConnect'
 import BrainHubDiagram from '../components/BrainHubDiagram'
 import BrainHubDownloads from '../components/BrainHubDownloads'
+import BrainHubGuide from '../components/BrainHubGuide'
 import BrainHubHeroArt from '../components/BrainHubHeroArt'
 import BrainHubServer from '../components/BrainHubServer'
 import BrainHubStoryboard from '../components/BrainHubStoryboard'
@@ -16,7 +17,7 @@ const linkClass = 'text-primary-400 hover:text-primary-300 underline underline-o
 const AGENTS = [
   { name: 'Claude Code', dot: 'var(--bh-neon-coral)' },
   { name: 'Codex', dot: 'var(--bh-neon-server)' },
-  { name: 'Gemini', dot: 'var(--bh-neon-client)' },
+  { name: 'Antigravity', dot: 'var(--bh-neon-client)' },
 ]
 const shell = 'max-w-6xl mx-auto px-4 sm:px-6'
 
@@ -63,7 +64,7 @@ export default function BrainHub() {
                   <span className="block sm:whitespace-nowrap text-[var(--bh-client)]">just a window.</span>
                 </h1>
                 <p className="mt-6 max-w-xl text-lg leading-relaxed text-dark-text-secondary md:text-xl">
-                  Brain Hub runs Claude Code, Codex and Gemini on machines you own. The apps just show them.
+                  Brain Hub runs Claude Code, Codex and Antigravity on machines you own. The apps just show them.
                 </p>
                 <ul aria-label="Agents it runs" className="mt-5 flex flex-wrap gap-2">
                   {AGENTS.map(a => (
@@ -82,7 +83,7 @@ export default function BrainHub() {
                 <h2 id="brain-hub-download" className="text-xl font-semibold">Download the apps</h2>
                 <p className="text-sm text-dark-text-tertiary">
                   The apps connect to your own hub.{' '}
-                  <a className={linkClass} href="#brain-hub-server">Run the hub</a>.
+                  <a className={linkClass} href="#brain-hub-server">Run the hub</a> or <a className={linkClass} href="#features">read the feature guide</a>.
                 </p>
               </div>
               <BrainHubDownloads showVersion={false} />
@@ -112,6 +113,12 @@ export default function BrainHub() {
         <section aria-labelledby="brain-hub-why" className={`${shell} mt-16 md:mt-24`}>
           <Heading id="brain-hub-why" eyebrow="What you get">One brain, five superpowers</Heading>
           <BrainHubTiles />
+        </section>
+
+        <section id="features" aria-labelledby="brain-hub-features" className={`${shell} mt-16 scroll-mt-24 md:mt-24`}>
+          <Heading id="brain-hub-features" eyebrow="How to use Brain Hub" sub="Choose a topic for steps, shortcuts and access limits. Some controls require a newer Mac client than the standard download.">Feature guide</Heading>
+          <BrainHubGuide />
+          <a className={`mt-5 inline-block ${linkClass}`} href={`${REPO}#feature-guide`}>Read the full guide on GitHub</a>
         </section>
 
         <section aria-labelledby="brain-hub-connect" className={`${shell} mt-16 md:mt-24`}>
