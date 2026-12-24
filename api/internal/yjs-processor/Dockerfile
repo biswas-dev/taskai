@@ -1,4 +1,5 @@
 FROM node:24-alpine
+RUN apk --no-cache upgrade
 
 WORKDIR /app
 
@@ -6,7 +7,8 @@ WORKDIR /app
 COPY package.json ./
 
 # Install dependencies
-RUN npm install --production
+# The service does not need npm, and its own packages have open vulnerabilities.
+RUN npm install --production && rm -rf /usr/local/lib/node_modules/npm /root/.npm
 
 # Copy application code
 COPY index.js ./

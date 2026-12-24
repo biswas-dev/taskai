@@ -29,7 +29,7 @@ Thank you for your interest in contributing to TaskAI! This guide will help you 
 ### Prerequisites
 
 - Go 1.24+
-- Node.js 24+
+- Node.js 24.15+
 - Docker & Docker Compose
 - Git
 
