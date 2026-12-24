@@ -45,6 +45,7 @@
   },
   "overrides": {
     "serialize-javascript": "^7.0.3",
+    "css-select": "^7.0.0",
     "domutils": "^4.1.2",
     "parse5": "^8.1.1",
     "parse5-htmlparser2-tree-adapter": "^8.0.2",
