@@ -28,7 +28,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
           const currentUser = await api.getCurrentUser()
           setUser(currentUser)
-        } catch (err) {
+        } catch {
           // Token is invalid, clear it
           api.logout()
         }

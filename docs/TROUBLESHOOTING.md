@@ -44,9 +44,9 @@ sudo tar -C /usr/local -xzf go1.24.linux-amd64.tar.gz
 # Check your Node version
 node --version
 
-# Install Node 20+ using nvm
-nvm install 20
-nvm use 20
+# Install Node 24 (24.15 or later) using nvm
+nvm install 24
+nvm use 24
 
 # Or update via package manager
 brew upgrade node  # macOS
@@ -562,7 +562,7 @@ go clean -testcache
 2. **Verify Environment:**
    ```bash
    go version      # Should be 1.24+
-   node --version  # Should be 20+
+   node --version  # Should be 24.15+ (24.x)
    docker --version
    ```
 

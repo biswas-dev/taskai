@@ -9,8 +9,8 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
     CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
     go build -trimpath -ldflags "-s -w -X main.version=$VERSION" -o /taskai-mcp .
 
-FROM alpine:3.20
-RUN apk add --no-cache ca-certificates && \
+FROM alpine:3.25
+RUN apk --no-cache upgrade && apk add --no-cache ca-certificates && \
     addgroup -g 1001 -S taskai && adduser -u 1001 -S taskai -G taskai
 COPY --from=builder /taskai-mcp /usr/local/bin/taskai-mcp
 USER taskai
