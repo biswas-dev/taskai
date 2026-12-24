@@ -1,0 +1,75 @@
+# Security fixes open at once. Minor and patch updates open each week in one group. Major updates open one by one.
+version: 2
+updates:
+  - package-ecosystem: docker
+    directories:
+      - "/api"
+      - "/api/internal/yjs-processor"
+      - "/mcp"
+      - "/web"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    cooldown:
+      default-days: 5
+    groups:
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+      weekly:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directories:
+      - "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    cooldown:
+      default-days: 5
+    groups:
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+      weekly:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+  - package-ecosystem: gomod
+    directories:
+      - "/api"
+      - "/api/cmd/migrate-to-postgres"
+      - "/mcp"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    cooldown:
+      default-days: 5
+    groups:
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+      weekly:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+  - package-ecosystem: npm
+    directories:
+      - "/"
+      - "/api/internal/yjs-processor"
+      - "/docs-site"
+      - "/web"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    cooldown:
+      default-days: 5
+    groups:
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+      weekly:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
