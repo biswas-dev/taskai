@@ -562,7 +562,7 @@ go clean -testcache
 2. **Verify Environment:**
    ```bash
    go version      # Should be 1.24+
-   node --version  # Should be 20+
+   node --version  # Should be 24.15+ (24.x)
    docker --version
    ```
 
