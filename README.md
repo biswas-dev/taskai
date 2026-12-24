@@ -108,7 +108,7 @@ docker-compose up --build
 
 **Option 2: Local Development**
 - Go 1.24+
-- Node.js 20+
+- Node.js 24+
 - npm 10+
 
 ### Installation & Setup
