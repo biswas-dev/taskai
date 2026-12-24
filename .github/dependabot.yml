@@ -1,4 +1,4 @@
-# Security fixes open at once. Other updates open each week, in one group for each package type.
+# Security fixes open at once. Minor and patch updates open each week in one group. Major updates open one by one.
 version: 2
 updates:
   - package-ecosystem: docker
@@ -57,6 +57,7 @@ updates:
   - package-ecosystem: npm
     directories:
       - "/"
+      - "/api/internal/yjs-processor"
       - "/docs-site"
       - "/web"
     schedule:

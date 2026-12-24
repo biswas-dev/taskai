@@ -44,7 +44,7 @@ sudo tar -C /usr/local -xzf go1.24.linux-amd64.tar.gz
 # Check your Node version
 node --version
 
-# Install Node 24.15+ using nvm
+# Install Node 24 (24.15 or later) using nvm
 nvm install 24
 nvm use 24
 
