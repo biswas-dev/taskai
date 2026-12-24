@@ -18,7 +18,6 @@
 #   STAGING_DB_DSN, STAGING_JWT_SECRET, STAGING_LOGIN_GITHUB_CLIENT_ID, etc.
 #   UAT_DB_DSN, UAT_JWT_SECRET, etc.
 #   PRODUCTION_DB_DSN, PRODUCTION_JWT_SECRET, etc.
-#   DD_API_KEY, DD_SITE
 
 name: CI/CD Pipeline
 
@@ -43,7 +42,7 @@ jobs:
     permissions:
       contents: read
     name: "API Tests (Go)"
-    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || fromJSON('["self-hosted", "Linux", "X64"]') }}
+    runs-on: ubuntu-latest
     # Every deployable branch is tested: the deploy jobs below need these.
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/uat' || github.ref == 'refs/heads/production'
 
@@ -105,7 +104,7 @@ jobs:
     permissions:
       contents: read
     name: "MCP Tests (Go)"
-    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || fromJSON('["self-hosted", "Linux", "X64"]') }}
+    runs-on: ubuntu-latest
     # Every deployable branch is tested: the deploy jobs below need these.
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/uat' || github.ref == 'refs/heads/production'
 
@@ -165,7 +164,7 @@ jobs:
     permissions:
       contents: read
     name: "Web Tests"
-    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || fromJSON('["self-hosted", "Linux", "X64"]') }}
+    runs-on: ubuntu-latest
     # Every deployable branch is tested: the deploy jobs below need these.
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/uat' || github.ref == 'refs/heads/production'
 
@@ -243,8 +242,6 @@ jobs:
       STAGING_OAUTH_STATE_SECRET: ${{ secrets.STAGING_OAUTH_STATE_SECRET }}
       STAGING_GOOGLE_CLIENT_ID: ${{ secrets.STAGING_GOOGLE_CLIENT_ID }}
       STAGING_GOOGLE_CLIENT_SECRET: ${{ secrets.STAGING_GOOGLE_CLIENT_SECRET }}
-      DD_API_KEY: ${{ secrets.DD_API_KEY }}
-      DD_SITE: ${{ secrets.DD_SITE }}
 
     steps:
       - uses: actions/checkout@v7
@@ -272,8 +269,6 @@ jobs:
       UAT_OAUTH_STATE_SECRET: ${{ secrets.UAT_OAUTH_STATE_SECRET }}
       UAT_GOOGLE_CLIENT_ID: ${{ secrets.UAT_GOOGLE_CLIENT_ID }}
       UAT_GOOGLE_CLIENT_SECRET: ${{ secrets.UAT_GOOGLE_CLIENT_SECRET }}
-      DD_API_KEY: ${{ secrets.DD_API_KEY }}
-      DD_SITE: ${{ secrets.DD_SITE }}
 
     steps:
       - uses: actions/checkout@v7
@@ -301,8 +296,6 @@ jobs:
       PRODUCTION_OAUTH_STATE_SECRET: ${{ secrets.PRODUCTION_OAUTH_STATE_SECRET }}
       PRODUCTION_GOOGLE_CLIENT_ID: ${{ secrets.PRODUCTION_GOOGLE_CLIENT_ID }}
       PRODUCTION_GOOGLE_CLIENT_SECRET: ${{ secrets.PRODUCTION_GOOGLE_CLIENT_SECRET }}
-      DD_API_KEY: ${{ secrets.DD_API_KEY }}
-      DD_SITE: ${{ secrets.DD_SITE }}
 
     steps:
       - uses: actions/checkout@v7

@@ -17,7 +17,7 @@
 #   UAT_DB_DSN, UAT_JWT_SECRET, etc.
 #   PRODUCTION_DB_DSN, PRODUCTION_JWT_SECRET, etc.
 #   HARBOR_AUTH (base64-encoded "username:password") — kept for rollback
-#   SONAR_TOKEN, DD_API_KEY, DD_SITE
+#   SONAR_TOKEN
 
 language: minimal
 os: linux
