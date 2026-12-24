@@ -25,10 +25,8 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
 	"github.com/golang-jwt/jwt/v5"
-	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 	"go.uber.org/zap"
 
-	"taskai/apm"
 	"taskai/internal/api"
 	"taskai/internal/auth"
 	"taskai/internal/blogsync"
@@ -36,7 +34,6 @@ import (
 	"taskai/internal/config"
 	"taskai/internal/db"
 	"taskai/internal/embeddings"
-	"taskai/internal/version"
 	"taskai/internal/yjs"
 )
 
@@ -83,41 +80,6 @@ func main() {
 		zap.String("env", cfg.Env),
 		zap.String("port", cfg.Port),
 	)
-
-	// Initialize APM (OpenTelemetry → Datadog via otel-collector).
-	// When APM_ENABLED != "true" this is a zero-cost noop.
-	apmCfg := apm.ConfigFromEnv(version.Version)
-	apmShutdown, err := apm.Init(context.Background(), apmCfg)
-	if err != nil {
-		logger.Fatal("failed to init APM tracer", zap.Error(err))
-	}
-	defer func() {
-		if err := apmShutdown(context.Background()); err != nil {
-			logger.Warn("APM shutdown error", zap.Error(err))
-		}
-	}()
-	if apmCfg.Enabled {
-		logger.Info("APM enabled",
-			zap.String("service", apmCfg.ServiceName),
-			zap.String("endpoint", apmCfg.Endpoint),
-			zap.String("env", apmCfg.Environment),
-		)
-		// Enrich every log entry with DD service tags for log-trace correlation.
-		// dd.trace_id and dd.span_id are injected per-request by ZapLogger middleware.
-		logger = logger.With(
-			zap.String("dd.service", apmCfg.ServiceName),
-			zap.String("dd.env", apmCfg.Environment),
-			zap.String("dd.version", apmCfg.Version),
-		)
-	}
-
-	// Start Datadog continuous profiling (CPU, heap, goroutine, mutex profiles).
-	// Activated when DD_PROFILING_ENABLED=true; zero-cost noop otherwise.
-	profilerStop, err := apm.StartProfiling(apmCfg)
-	if err != nil {
-		logger.Warn("failed to start Datadog profiler", zap.Error(err))
-	}
-	defer profilerStop()
 
 	// Initialize database with auto-migrations
 	dbCfg := db.Config{
@@ -166,9 +128,6 @@ func main() {
 	// Middleware stack
 	r.Use(middleware.RequestID)
 	r.Use(middleware.RealIP)
-	// APM tracing — instruments every HTTP request with an OpenTelemetry span.
-	// Zero-overhead noop when APM_ENABLED != "true".
-	r.Use(otelhttp.NewMiddleware("taskai.http"))
 	// Gzip compression — skip for WebSocket upgrades (gzip wrapper strips http.Hijacker)
 	r.Use(func(next http.Handler) http.Handler {
 		gz := middleware.Compress(5)
