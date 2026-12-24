@@ -26,7 +26,6 @@ case "$ENV" in
     OAUTH_STATE_VAR="STAGING_OAUTH_STATE_SECRET"
     GOOGLE_ID_VAR="STAGING_GOOGLE_CLIENT_ID"
     GOOGLE_SECRET_VAR="STAGING_GOOGLE_CLIENT_SECRET"
-    DD_PROFILING="true"
     EXTRA_PORTS=""
     PROMOTE_FROM=""
     ;;
@@ -46,7 +45,6 @@ case "$ENV" in
     OAUTH_STATE_VAR="UAT_OAUTH_STATE_SECRET"
     GOOGLE_ID_VAR="UAT_GOOGLE_CLIENT_ID"
     GOOGLE_SECRET_VAR="UAT_GOOGLE_CLIENT_SECRET"
-    DD_PROFILING="false"
     EXTRA_PORTS="TASKAI_API_PORT=38888 TASKAI_WEB_PORT=33333"
     PROMOTE_FROM="staging"
     ;;
@@ -66,7 +64,6 @@ case "$ENV" in
     OAUTH_STATE_VAR="PRODUCTION_OAUTH_STATE_SECRET"
     GOOGLE_ID_VAR="PRODUCTION_GOOGLE_CLIENT_ID"
     GOOGLE_SECRET_VAR="PRODUCTION_GOOGLE_CLIENT_SECRET"
-    DD_PROFILING="true"
     EXTRA_PORTS=""
     PROMOTE_FROM="uat"
     ;;
@@ -181,8 +178,8 @@ echo "=== Copying compose files to $SERVER_USER@$SERVER_IP:$DEPLOY_DIR ==="
 # Create DEPLOY_DIR and deployment/scripts dir on server
 $SSH_CMD "mkdir -p $DEPLOY_DIR/deployment/scripts"
 
-# Copy compose files and otel config into DEPLOY_DIR
-$SCP_CMD docker-compose.yml docker-compose.hub.yml otel-config.yaml \
+# Copy compose files into DEPLOY_DIR
+$SCP_CMD docker-compose.yml docker-compose.hub.yml \
   "$SERVER_USER@$SERVER_IP:$DEPLOY_DIR/"
 
 # Copy deployment scripts
@@ -219,14 +216,6 @@ $SSH_CMD "bash -s" <<REMOTE_EOF
   if [ -n '$GOOGLE_ID' ]; then
     export GOOGLE_CLIENT_ID='$GOOGLE_ID'
     export GOOGLE_CLIENT_SECRET='$GOOGLE_SECRET'
-  fi
-
-  # Datadog
-  if [ -n '${DD_API_KEY:-}' ]; then
-    export DD_API_KEY='${DD_API_KEY:-}'
-    export DD_SITE='${DD_SITE:-datadoghq.com}'
-    export APM_ENABLED='true'
-    export DD_PROFILING_ENABLED='$DD_PROFILING'
   fi
 
   # UAT custom ports
