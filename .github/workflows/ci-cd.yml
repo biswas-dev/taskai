@@ -42,7 +42,7 @@ jobs:
     permissions:
       contents: read
     name: "API Tests (Go)"
-    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || fromJSON('["self-hosted", "Linux", "X64"]') }}
+    runs-on: ubuntu-latest
     # Every deployable branch is tested: the deploy jobs below need these.
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/uat' || github.ref == 'refs/heads/production'
 
@@ -104,7 +104,7 @@ jobs:
     permissions:
       contents: read
     name: "MCP Tests (Go)"
-    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || fromJSON('["self-hosted", "Linux", "X64"]') }}
+    runs-on: ubuntu-latest
     # Every deployable branch is tested: the deploy jobs below need these.
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/uat' || github.ref == 'refs/heads/production'
 
@@ -164,7 +164,7 @@ jobs:
     permissions:
       contents: read
     name: "Web Tests"
-    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || fromJSON('["self-hosted", "Linux", "X64"]') }}
+    runs-on: ubuntu-latest
     # Every deployable branch is tested: the deploy jobs below need these.
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/uat' || github.ref == 'refs/heads/production'
 
