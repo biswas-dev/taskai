@@ -52,7 +52,7 @@ export default function Login() {
     try {
       await login({ email, password })
       // AuthContext will update user, useEffect will redirect
-    } catch (err) {
+    } catch {
       // Error is handled by AuthContext
     }
   }

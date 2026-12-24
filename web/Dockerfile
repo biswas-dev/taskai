@@ -49,10 +49,10 @@ COPY docs-site/ .
 RUN npm run build
 
 # Production stage
-FROM nginx:1.25-alpine
+FROM nginx:1.31-alpine
 
 # Install curl for health checks
-RUN apk add --no-cache curl
+RUN apk --no-cache upgrade && apk add --no-cache curl
 
 # Create non-root user
 RUN addgroup -g 1001 -S taskai && \

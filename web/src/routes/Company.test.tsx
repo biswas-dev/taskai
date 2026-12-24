@@ -1,10 +1,12 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import Company from './Company'
 import { api } from '../lib/api'
 
 describe('Company page', () => {
+  afterEach(() => vi.restoreAllMocks())
+
   it('shows that every member belongs to every company project', async () => {
     vi.spyOn(api, 'getCompany').mockResolvedValue({
       name: 'AIAgentLens', domain: 'aiagentlens.com',
