@@ -33,7 +33,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     ./cmd/api
 
 # Production stage
-FROM alpine:3.25
+FROM alpine:3.24
 
 # Install CA certificates, pg_dump (for backup), chromium (for PDF generation), and create non-root user
 RUN apk --no-cache upgrade && apk --no-cache add ca-certificates tzdata postgresql16-client chromium && \
