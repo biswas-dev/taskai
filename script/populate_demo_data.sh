@@ -4,6 +4,7 @@
 # Creates users, projects, sprints, tags, and tasks with realistic data
 
 set -e
+command -v jq >/dev/null || { echo "jq not found" >&2; exit 1; }
 
 API_URL="${API_URL:-https://staging.taskai.cc}"
 TESTUSER_EMAIL="${TESTUSER_EMAIL:-testuser2@example.com}"
@@ -44,7 +45,7 @@ PASSWORDS=("TestPass123!" "test123" "password" "test" "testpass" "Test123!")
 
 for TRY_PASS in "${PASSWORDS[@]}"; do
     LOGIN_RESPONSE=$(api_call POST "/api/auth/login" "{\"email\":\"$TESTUSER_EMAIL\",\"password\":\"$TRY_PASS\"}")
-    TOKEN=$(echo "$LOGIN_RESPONSE" | python3 -c "import sys, json; print(json.load(sys.stdin).get('token', ''))" 2>/dev/null || echo "")
+    TOKEN=$(echo "$LOGIN_RESPONSE" | jq -r '.token // empty' 2>/dev/null || echo "")
 
     if [ -n "$TOKEN" ]; then
         TESTUSER_PASSWORD="$TRY_PASS"
@@ -60,7 +61,7 @@ if [ -z "$TOKEN" ]; then
     # Try alternate email
     TESTUSER_EMAIL="testuser2@example.com"
     SIGNUP_RESPONSE=$(api_call POST "/api/auth/signup" "{\"email\":\"$TESTUSER_EMAIL\",\"password\":\"$TESTUSER_PASSWORD\",\"name\":\"Test User\"}")
-    TOKEN=$(echo "$SIGNUP_RESPONSE" | python3 -c "import sys, json; print(json.load(sys.stdin).get('token', ''))" 2>/dev/null || echo "")
+    TOKEN=$(echo "$SIGNUP_RESPONSE" | jq -r '.token // empty' 2>/dev/null || echo "")
 
     if [ -z "$TOKEN" ]; then
         echo "Failed to create testuser. Please ensure testuser@example.com exists or create it manually."
@@ -84,8 +85,8 @@ for i in {1..5}; do
     USER_NAME="Demo User $i"
 
     USER_RESPONSE=$(api_call POST "/api/auth/signup" "{\"email\":\"$USER_EMAIL\",\"password\":\"$USER_PASSWORD\",\"name\":\"$USER_NAME\"}")
-    USER_TOKEN=$(echo "$USER_RESPONSE" | python3 -c "import sys, json; print(json.load(sys.stdin).get('token', ''))" 2>/dev/null || echo "")
-    USER_ID=$(echo "$USER_RESPONSE" | python3 -c "import sys, json; print(json.load(sys.stdin).get('user', {}).get('id', ''))" 2>/dev/null || echo "$((i+4))")
+    USER_TOKEN=$(echo "$USER_RESPONSE" | jq -r '.token // empty' 2>/dev/null || echo "")
+    USER_ID=$(echo "$USER_RESPONSE" | jq -r '.user.id // empty' 2>/dev/null || echo "$((i+4))")
 
     if [ -z "$USER_TOKEN" ]; then
         # User might already exist, try to get ID by assuming sequential IDs
@@ -115,7 +116,7 @@ for project_data in "${PROJECTS[@]}"; do
     IFS='|' read -r name description <<< "$project_data"
 
     PROJECT_RESPONSE=$(api_call POST "/api/projects" "{\"name\":\"$name\",\"description\":\"$description\"}" "$TOKEN")
-    PROJECT_ID=$(echo "$PROJECT_RESPONSE" | python3 -c "import sys, json; print(json.load(sys.stdin).get('id', ''))" 2>/dev/null || echo "")
+    PROJECT_ID=$(echo "$PROJECT_RESPONSE" | jq -r '.id // empty' 2>/dev/null || echo "")
 
     if [ -n "$PROJECT_ID" ]; then
         PROJECT_IDS+=("$PROJECT_ID")
@@ -164,7 +165,7 @@ for tag_data in "${TAGS[@]}"; do
     IFS='|' read -r name color <<< "$tag_data"
 
     TAG_RESPONSE=$(api_call POST "/api/tags" "{\"name\":\"$name\",\"color\":\"$color\"}" "$TOKEN")
-    TAG_ID=$(echo "$TAG_RESPONSE" | python3 -c "import sys, json; print(json.load(sys.stdin).get('id', ''))" 2>/dev/null || echo "")
+    TAG_ID=$(echo "$TAG_RESPONSE" | jq -r '.id // empty' 2>/dev/null || echo "")
 
     if [ -n "$TAG_ID" ]; then
         TAG_IDS+=("$TAG_ID")

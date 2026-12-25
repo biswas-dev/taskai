@@ -51,6 +51,11 @@ check_prereqs() {
         exit 1
     fi
 
+    if ! command -v jq &>/dev/null; then
+        fail "jq not found"
+        exit 1
+    fi
+
     if ! command -v gh &>/dev/null; then
         fail "GitHub CLI (gh) not found"
         exit 1
@@ -77,10 +82,13 @@ create_dns() {
             -H "X-Auth-Key: ${CLOUDFLARE_API_KEY}" \
             -H "Content-Type: application/json")
 
-        COUNT=$(echo "$EXISTING" | python3 -c "import sys,json; print(len(json.load(sys.stdin)['result']))" 2>/dev/null || echo "0")
+        # A failed lookup must not look like "no record".
+        if ! RECORD_ID=$(echo "$EXISTING" | jq -er 'if .success == true and (.result | type) == "array" then (if .result == [] then "" else .result[0].id | strings | select(. != "") end) else empty end' 2>/dev/null); then
+            fail "DNS lookup failed for ${RECORD_NAME}"
+            exit 1
+        fi
 
-        if [ "$COUNT" -gt "0" ]; then
-            RECORD_ID=$(echo "$EXISTING" | python3 -c "import sys,json; print(json.load(sys.stdin)['result'][0]['id'])")
+        if [ -n "$RECORD_ID" ]; then
             info "Updating existing record for ${RECORD_NAME}..."
             RESULT=$(curl -s -X PUT \
                 "https://api.cloudflare.com/client/v4/zones/${CF_ZONE_TASKAI}/dns_records/${RECORD_ID}" \
@@ -98,11 +106,10 @@ create_dns() {
                 --data "{\"type\":\"A\",\"name\":\"${RECORD_NAME}\",\"content\":\"${SERVER_IP}\",\"ttl\":1,\"proxied\":false}")
         fi
 
-        SUCCESS=$(echo "$RESULT" | python3 -c "import sys,json; print(json.load(sys.stdin)['success'])" 2>/dev/null || echo "False")
-        if [ "$SUCCESS" = "True" ]; then
+        if echo "$RESULT" | jq -e '.success == true' >/dev/null 2>&1; then
             ok "DNS: ${RECORD_NAME} → ${SERVER_IP}"
         else
-            fail "DNS failed for ${RECORD_NAME}: $(echo "$RESULT" | python3 -c "import sys,json; print(json.load(sys.stdin).get('errors','unknown'))" 2>/dev/null)"
+            fail "DNS failed for ${RECORD_NAME}: $(echo "$RESULT" | jq -c '.errors // "unknown"' 2>/dev/null)"
             exit 1
         fi
     done
@@ -322,8 +329,8 @@ if [ -f "/etc/letsencrypt/live/staging.taskai.cc/fullchain.pem" ]; then
     sudo tee /etc/nginx/sites-available/staging.taskai.cc > /dev/null << 'NGINX_CONF'
 # Nginx configuration for staging.taskai.cc (with SSL)
 
-limit_req_zone $binary_remote_addr zone=staging_taskai_cc_api:10m rate=100r/m;
-limit_req_zone $binary_remote_addr zone=staging_taskai_cc_auth:10m rate=20r/m;
+limit_req_zone $binary_remote_addr zone=staging_taskai_cc_api:10m rate=600r/m;
+limit_req_zone $binary_remote_addr zone=staging_taskai_cc_auth:10m rate=30r/m;
 
 server {
     listen 80;
@@ -344,6 +351,7 @@ server {
     listen [::]:443 ssl;
     http2 on;
     server_name staging.taskai.cc;
+    limit_req_status 429;
 
     ssl_certificate /etc/letsencrypt/live/staging.taskai.cc/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/staging.taskai.cc/privkey.pem;
@@ -371,7 +379,7 @@ server {
     client_max_body_size 10M;
 
     location ~ ^/api/auth {
-        limit_req zone=staging_taskai_cc_auth burst=3 nodelay;
+        limit_req zone=staging_taskai_cc_auth burst=10 nodelay;
         proxy_pass http://127.0.0.1:8082;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
@@ -381,7 +389,7 @@ server {
     }
 
     location /api/ {
-        limit_req zone=staging_taskai_cc_api burst=20 nodelay;
+        limit_req zone=staging_taskai_cc_api burst=100 nodelay;
         proxy_pass http://127.0.0.1:8082;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
@@ -394,6 +402,15 @@ server {
         proxy_connect_timeout 60s;
         proxy_send_timeout 60s;
         proxy_read_timeout 60s;
+    }
+
+    location ^~ /draw/ {
+        proxy_pass http://127.0.0.1:8082;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
     }
 
     location /health {
