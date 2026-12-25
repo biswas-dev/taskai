@@ -4,6 +4,7 @@
 # Creates users, projects, sprints, tags, and tasks with realistic data
 
 set -e
+command -v jq >/dev/null || { echo "jq not found" >&2; exit 1; }
 
 API_URL="${API_URL:-https://staging.taskai.cc}"
 TESTUSER_EMAIL="${TESTUSER_EMAIL:-testuser2@example.com}"

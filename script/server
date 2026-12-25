@@ -1111,6 +1111,11 @@ users_reset_password() {
         return 1
     fi
 
+    if ! command -v jq >/dev/null; then
+        print_error "jq not found"
+        return 1
+    fi
+
     print_status "Resetting password for: $email"
     print_status "New password: $new_password"
     echo ""

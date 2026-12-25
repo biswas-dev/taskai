@@ -33,13 +33,14 @@ jobs:
         if: github.event_name != 'pull_request'
         run: |
           file="report-v2-$(uname -m)"
-          curl -fsS "https://coverage.biswas.me/ci/$file" -o "$RUNNER_TEMP/$file"
-          (cd "$RUNNER_TEMP" && printf '%s\n' "4a9ed7927e8800c36a38ce136b54496148d3243f52db1ed3c4710c5c2f1dc2ce  report-v2-x86_64" "97912ec63354e9b30700abcfc2add6c1b0e98685690e50a9ef7dee2b54954652  report-v2-aarch64" | sha256sum --check --ignore-missing --status && install -m 755 "$file" quality-report)
+          curl -fsS --max-time 30 "https://coverage.biswas.me/ci/$file" -o "$RUNNER_TEMP/$file"
+          (cd "$RUNNER_TEMP" && printf '%s\n' "4a9ed7927e8800c36a38ce136b54496148d3243f52db1ed3c4710c5c2f1dc2ce  report-v2-x86_64" "97912ec63354e9b30700abcfc2add6c1b0e98685690e50a9ef7dee2b54954652  report-v2-aarch64" | grep "  $file\$" | sha256sum --check --status && install -m 755 "$file" quality-report)
       - name: Publish security baseline
         if: github.event_name != 'pull_request'
         env:
           COVERAGE_TOKEN: ${{ secrets.COVERAGE_TOKEN }}
-        run: $RUNNER_TEMP/quality-report security "$RUNNER_TEMP/project-security.sarif"
+        run: |
+          "$RUNNER_TEMP/quality-report" security "$RUNNER_TEMP/project-security.sarif"
       - name: Preserve security report
         if: success()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

@@ -51,6 +51,11 @@ check_prereqs() {
         exit 1
     fi
 
+    if ! command -v jq &>/dev/null; then
+        fail "jq not found"
+        exit 1
+    fi
+
     if ! command -v gh &>/dev/null; then
         fail "GitHub CLI (gh) not found"
         exit 1
@@ -77,7 +82,7 @@ create_dns() {
             -H "X-Auth-Key: ${CLOUDFLARE_API_KEY}" \
             -H "Content-Type: application/json")
 
-        COUNT=$(echo "$EXISTING" | jq '.result | length' 2>/dev/null || echo "0")
+        COUNT=$(echo "$EXISTING" | jq -e '.result | length' 2>/dev/null || echo "0")
 
         if [ "$COUNT" -gt "0" ]; then
             RECORD_ID=$(echo "$EXISTING" | jq -r '.result[0].id')
@@ -394,6 +399,15 @@ server {
         proxy_connect_timeout 60s;
         proxy_send_timeout 60s;
         proxy_read_timeout 60s;
+    }
+
+    location ^~ /draw/ {
+        proxy_pass http://127.0.0.1:8082;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
     }
 
     location /health {
