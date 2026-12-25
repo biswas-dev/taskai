@@ -72,8 +72,9 @@ jobs:
       - name: Fetch verified report client
         if: github.ref == 'refs/heads/main'
         run: |
-          curl -fsS https://coverage.biswas.me/ci/report-v1.py -o "$RUNNER_TEMP/project-quality-report.py"
-          echo "620701586b18553b55b6eb0bc964a7a0dcef82f04f989b9f010b18947ebc746a  $RUNNER_TEMP/project-quality-report.py" | sha256sum --check --status
+          file="report-v2-$(uname -m)"
+          curl -fsS "https://coverage.biswas.me/ci/$file" -o "$RUNNER_TEMP/$file"
+          (cd "$RUNNER_TEMP" && printf '%s\n' "4a9ed7927e8800c36a38ce136b54496148d3243f52db1ed3c4710c5c2f1dc2ce  report-v2-x86_64" "97912ec63354e9b30700abcfc2add6c1b0e98685690e50a9ef7dee2b54954652  report-v2-aarch64" | sha256sum --check --ignore-missing --status && install -m 755 "$file" quality-report)
       - name: Publish application coverage
         if: github.ref == 'refs/heads/main'
         continue-on-error: true
@@ -85,7 +86,7 @@ jobs:
           COVERAGE_SOURCE_ROOT: 'api'
         run: |
           export COVERAGE_GO_MODULE=$(sed -n "s/^module //p" api/go.mod)
-          python3 "$RUNNER_TEMP/project-quality-report.py" coverage api/coverage.out
+          $RUNNER_TEMP/quality-report coverage api/coverage.out
 
 
 
@@ -132,8 +133,9 @@ jobs:
       - name: Fetch verified report client
         if: github.ref == 'refs/heads/main'
         run: |
-          curl -fsS https://coverage.biswas.me/ci/report-v1.py -o "$RUNNER_TEMP/project-quality-report.py"
-          echo "620701586b18553b55b6eb0bc964a7a0dcef82f04f989b9f010b18947ebc746a  $RUNNER_TEMP/project-quality-report.py" | sha256sum --check --status
+          file="report-v2-$(uname -m)"
+          curl -fsS "https://coverage.biswas.me/ci/$file" -o "$RUNNER_TEMP/$file"
+          (cd "$RUNNER_TEMP" && printf '%s\n' "4a9ed7927e8800c36a38ce136b54496148d3243f52db1ed3c4710c5c2f1dc2ce  report-v2-x86_64" "97912ec63354e9b30700abcfc2add6c1b0e98685690e50a9ef7dee2b54954652  report-v2-aarch64" | sha256sum --check --ignore-missing --status && install -m 755 "$file" quality-report)
       - name: Publish mcp coverage
         if: github.ref == 'refs/heads/main'
         continue-on-error: true
@@ -145,7 +147,7 @@ jobs:
           COVERAGE_SOURCE_ROOT: 'mcp'
         run: |
           export COVERAGE_GO_MODULE=$(sed -n "s/^module //p" mcp/go.mod)
-          python3 "$RUNNER_TEMP/project-quality-report.py" coverage mcp/coverage.out
+          $RUNNER_TEMP/quality-report coverage mcp/coverage.out
 
 
 
@@ -197,8 +199,9 @@ jobs:
       - name: Fetch verified report client
         if: github.ref == 'refs/heads/main'
         run: |
-          curl -fsS https://coverage.biswas.me/ci/report-v1.py -o "$RUNNER_TEMP/project-quality-report.py"
-          echo "620701586b18553b55b6eb0bc964a7a0dcef82f04f989b9f010b18947ebc746a  $RUNNER_TEMP/project-quality-report.py" | sha256sum --check --status
+          file="report-v2-$(uname -m)"
+          curl -fsS "https://coverage.biswas.me/ci/$file" -o "$RUNNER_TEMP/$file"
+          (cd "$RUNNER_TEMP" && printf '%s\n' "4a9ed7927e8800c36a38ce136b54496148d3243f52db1ed3c4710c5c2f1dc2ce  report-v2-x86_64" "97912ec63354e9b30700abcfc2add6c1b0e98685690e50a9ef7dee2b54954652  report-v2-aarch64" | sha256sum --check --ignore-missing --status && install -m 755 "$file" quality-report)
       - name: Publish web coverage
         if: github.ref == 'refs/heads/main'
         continue-on-error: true
@@ -209,7 +212,7 @@ jobs:
           COVERAGE_LANGUAGE: node
           COVERAGE_SOURCE_ROOT: 'web'
         run: |
-          python3 "$RUNNER_TEMP/project-quality-report.py" coverage web/coverage/lcov.info
+          $RUNNER_TEMP/quality-report coverage web/coverage/lcov.info
 
 
 

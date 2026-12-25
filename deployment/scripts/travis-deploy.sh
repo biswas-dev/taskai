@@ -183,9 +183,7 @@ $SCP_CMD docker-compose.yml docker-compose.hub.yml \
   "$SERVER_USER@$SERVER_IP:$DEPLOY_DIR/"
 
 # Copy deployment scripts
-$SCP_CMD deployment/scripts/ensure-draw-route.sh \
-  deployment/scripts/ensure-zero-downtime.sh \
-  deployment/scripts/ensure-mcp-agent-header.sh \
+$SCP_CMD deployment/scripts/ensure-mcp-agent-header.sh \
   "$SERVER_USER@$SERVER_IP:$DEPLOY_DIR/deployment/scripts/"
 
 $SSH_CMD "bash -s" <<REMOTE_EOF
@@ -225,12 +223,6 @@ $SSH_CMD "bash -s" <<REMOTE_EOF
   echo '${HARBOR_PASSWORD}' | docker login harbor.biswas.me -u '${HARBOR_USERNAME}' --password-stdin || true
 
   # Nginx scripts
-  chmod +x $DEPLOY_DIR/deployment/scripts/ensure-draw-route.sh 2>/dev/null || true
-  sudo $DEPLOY_DIR/deployment/scripts/ensure-draw-route.sh $DOMAIN || true
-
-  chmod +x $DEPLOY_DIR/deployment/scripts/ensure-zero-downtime.sh 2>/dev/null || true
-  sudo $DEPLOY_DIR/deployment/scripts/ensure-zero-downtime.sh $DOMAIN || true
-
   if [ -n '$MCP_DOMAIN' ]; then
     chmod +x $DEPLOY_DIR/deployment/scripts/ensure-mcp-agent-header.sh 2>/dev/null || true
     sudo $DEPLOY_DIR/deployment/scripts/ensure-mcp-agent-header.sh $MCP_DOMAIN || true

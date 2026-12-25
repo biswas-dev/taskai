@@ -77,10 +77,10 @@ create_dns() {
             -H "X-Auth-Key: ${CLOUDFLARE_API_KEY}" \
             -H "Content-Type: application/json")
 
-        COUNT=$(echo "$EXISTING" | python3 -c "import sys,json; print(len(json.load(sys.stdin)['result']))" 2>/dev/null || echo "0")
+        COUNT=$(echo "$EXISTING" | jq '.result | length' 2>/dev/null || echo "0")
 
         if [ "$COUNT" -gt "0" ]; then
-            RECORD_ID=$(echo "$EXISTING" | python3 -c "import sys,json; print(json.load(sys.stdin)['result'][0]['id'])")
+            RECORD_ID=$(echo "$EXISTING" | jq -r '.result[0].id')
             info "Updating existing record for ${RECORD_NAME}..."
             RESULT=$(curl -s -X PUT \
                 "https://api.cloudflare.com/client/v4/zones/${CF_ZONE_TASKAI}/dns_records/${RECORD_ID}" \
@@ -98,11 +98,11 @@ create_dns() {
                 --data "{\"type\":\"A\",\"name\":\"${RECORD_NAME}\",\"content\":\"${SERVER_IP}\",\"ttl\":1,\"proxied\":false}")
         fi
 
-        SUCCESS=$(echo "$RESULT" | python3 -c "import sys,json; print(json.load(sys.stdin)['success'])" 2>/dev/null || echo "False")
-        if [ "$SUCCESS" = "True" ]; then
+        SUCCESS=$(echo "$RESULT" | jq -r .success 2>/dev/null || echo false)
+        if [ "$SUCCESS" = true ]; then
             ok "DNS: ${RECORD_NAME} → ${SERVER_IP}"
         else
-            fail "DNS failed for ${RECORD_NAME}: $(echo "$RESULT" | python3 -c "import sys,json; print(json.load(sys.stdin).get('errors','unknown'))" 2>/dev/null)"
+            fail "DNS failed for ${RECORD_NAME}: $(echo "$RESULT" | jq -c '.errors // "unknown"' 2>/dev/null)"
             exit 1
         fi
     done

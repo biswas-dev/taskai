@@ -1145,7 +1145,7 @@ users_reset_password() {
         -H "Content-Type: application/json" \
         -d "{\"email\":\"$email\",\"password\":\"$new_password\"}")
 
-    local new_token=$(echo "$signup_response" | python3 -c "import sys, json; print(json.load(sys.stdin).get('token', ''))" 2>/dev/null || echo "")
+    local new_token=$(echo "$signup_response" | jq -r '.token // empty' 2>/dev/null || echo "")
 
     if [ -n "$new_token" ]; then
         # Restore admin status if needed

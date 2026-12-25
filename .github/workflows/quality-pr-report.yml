@@ -27,8 +27,9 @@ jobs:
           persist-credentials: false
       - name: Fetch trusted report publisher
         run: |
-          curl -fsS https://coverage.biswas.me/ci/pr-report-v1.py -o "$RUNNER_TEMP/project-pr-report.py"
-          echo "844a589383c1bf8468a2c299ea799132c3b8e9c6bcd776ff0024de97f90795ab  $RUNNER_TEMP/project-pr-report.py" | sha256sum --check --status
+          file="report-v2-$(uname -m)"
+          curl -fsS "https://coverage.biswas.me/ci/$file" -o "$RUNNER_TEMP/$file"
+          (cd "$RUNNER_TEMP" && printf '%s\n' "4a9ed7927e8800c36a38ce136b54496148d3243f52db1ed3c4710c5c2f1dc2ce  report-v2-x86_64" "97912ec63354e9b30700abcfc2add6c1b0e98685690e50a9ef7dee2b54954652  report-v2-aarch64" | sha256sum --check --ignore-missing --status && install -m 755 "$file" quality-report)
       - name: Publish one coverage and security comment per PR
         env:
           GH_TOKEN: ${{ github.token }}
@@ -36,4 +37,4 @@ jobs:
           COVERAGE_MCP_TOKEN: ${{ secrets.COVERAGE_MCP_TOKEN }}
           COVERAGE_TOKEN: ${{ secrets.COVERAGE_TOKEN }}
           COVERAGE_WEB_TOKEN: ${{ secrets.COVERAGE_WEB_TOKEN }}
-        run: python3 -I "$RUNNER_TEMP/project-pr-report.py"
+        run: $RUNNER_TEMP/quality-report pr
