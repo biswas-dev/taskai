@@ -1,5 +1,5 @@
 # Build stage — React SPA, runs on host arch for speed
-FROM --platform=$BUILDPLATFORM node:24-alpine AS builder
+FROM --platform=$BUILDPLATFORM node:26-alpine AS builder
 
 # Build arguments for version info
 ARG VERSION=dev
@@ -31,7 +31,7 @@ ENV VITE_BUILD_TIME=$BUILD_TIME
 RUN npm run build
 
 # Build stage — Docusaurus docs, runs on host arch for speed
-FROM --platform=$BUILDPLATFORM node:24-alpine AS docs-builder
+FROM --platform=$BUILDPLATFORM node:26-alpine AS docs-builder
 
 WORKDIR /docs-build
 
