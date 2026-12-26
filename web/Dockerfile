@@ -54,16 +54,11 @@ FROM nginx:1.31-alpine
 # Install curl for health checks
 RUN apk --no-cache upgrade && apk add --no-cache curl
 
-# Create non-root user
-RUN addgroup -g 1001 -S taskai && \
-    adduser -u 1001 -S taskai -G taskai
-
 # Copy custom nginx config
 COPY <<EOF /etc/nginx/nginx.conf
-user nginx;
 worker_processes auto;
 error_log /var/log/nginx/error.log warn;
-pid /var/run/nginx.pid;
+pid /tmp/nginx.pid;
 
 events {
     worker_connections 1024;
@@ -179,6 +174,9 @@ COPY --from=builder --chown=nginx:nginx /build/dist /usr/share/nginx/html
 
 # Copy Docusaurus docs
 COPY --from=docs-builder --chown=nginx:nginx /docs-build/build /usr/share/nginx/html/docs
+
+RUN chown nginx:nginx /var/cache/nginx
+USER nginx
 
 # Expose port
 EXPOSE 80
