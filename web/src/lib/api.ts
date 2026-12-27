@@ -1110,6 +1110,11 @@ class ApiClient {
     })
   }
 
+  getMyHubs() {
+    type Rows = operations['listMyHubs']['responses'][200]['content']['application/json']
+    return this.request<Rows>('/api/me/hubs')
+  }
+
   getProjectHubs(id: number, teamId: number) {
     type Rows = operations['listProjectHubs']['responses'][200]['content']['application/json']
     return this.request<Rows>(`/api/projects/${id}/hubs?team_id=${teamId}`)

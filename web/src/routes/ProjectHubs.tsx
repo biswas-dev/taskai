@@ -61,7 +61,9 @@ export default function ProjectHubs({ project }: { project: Project }) {
           ) : <p role="status" className="p-4 text-dark-text-secondary">{rows === undefined ? 'Loading Hubs…' : rows === null ? 'Could not load Hubs. Check your project access and refresh.' : 'No recent check-ins.'}</p>}
         </div>
         {id && team && rows ? <HubMailbox key={`${id}:${team}`} id={id} team={team} hubs={rows} /> : null}
-        <h3 className="font-semibold text-dark-text-primary">Connect your Hub to {project.name}</h3>
+        <details className="rounded-xl border border-dark-border-medium p-4">
+          <summary className="cursor-pointer font-medium">Connect a Hub to {project.name}</summary>
+          <div className="mt-4 space-y-4">
         <ol className="list-decimal pl-5 space-y-2 text-sm text-dark-text-secondary">
           <li>Open <strong>Settings → Updates</strong> on your Hub server. Use version 0.1.35 or later.</li>
           <li>Create your own key in <Link to="/app/settings#api-keys" className="text-primary-400 underline">TaskAI → Settings → API Keys</Link>. Never share it.</li>
@@ -79,6 +81,8 @@ export default function ProjectHubs({ project }: { project: Project }) {
           To publish short summaries of tested fixes, enable automatic sharing under <strong>Team and memories</strong> and select <strong>Save fix sharing</strong>. Start a new session with Brain MCP enabled. The directory does not share transcripts.
         </p>}
         <Link className="inline-block text-sm text-primary-400" to={`/app/projects/${id}?tab=wiki`}>Open shared lessons in the project wiki →</Link>
+          </div>
+        </details>
       </div>
     </section>
   )

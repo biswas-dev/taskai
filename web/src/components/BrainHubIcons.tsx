@@ -9,6 +9,8 @@ const BRAND = {
 } as const
 
 const LINE = {
+  settings: 'M4 5h16M4 12h16M4 19h16M8 3v4M16 10v4M10 17v4',
+  refresh: 'M20 10a8 8 0 1 0-1 6M20 4v6h-6',
   terminal: 'M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z M7 10l3 2-3 2 M12 15h5',
   memory: 'M12 3l9 5-9 5-9-5 9-5z M3 12l9 5 9-5 M3 16l9 5 9-5',
   skills: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7.7-2z',
