@@ -17,6 +17,7 @@ export default function Login({ hubHost = false }: { hubHost?: boolean }) {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const redirectTo = safeNext(searchParams.get('next')) || safeNext(searchParams.get('redirect')) || (hubHost ? '/' : '/app')
+  const hubLogin = hubHost || /^\/hub\/?(?:[?#]|$)/.test(redirectTo)
   const oauthError = searchParams.get('oauth_error')
 
   // Redirect if already logged in
@@ -79,10 +80,10 @@ export default function Login({ hubHost = false }: { hubHost?: boolean }) {
               className="mx-auto h-16 w-16 mb-4"
             />
             <h2 className="text-xl font-semibold text-dark-text-primary tracking-tight">
-              Sign in to {hubHost || redirectTo === '/hub' ? 'Brain Hub' : 'TaskAI'}
+              Sign in to {hubLogin ? 'Brain Hub' : 'TaskAI'}
             </h2>
             <p className="mt-2 text-xs text-dark-text-tertiary">
-              {hubHost || redirectTo === '/hub' ? 'Use your TaskAI account' : 'Welcome back'}
+              {hubLogin ? 'Use your TaskAI account' : 'Welcome back'}
             </p>
           </div>
         </CardHeader>
@@ -152,7 +153,7 @@ export default function Login({ hubHost = false }: { hubHost?: boolean }) {
 
             <div className="text-sm text-center">
               <span className="text-dark-text-quaternary">Don't have an account? </span>
-              <Link to={hubHost ? '/signup?redirect=/' : '/signup'} className="font-medium text-primary-400 hover:text-primary-300 transition-colors">
+              <Link to={hubLogin ? '/signup?redirect=/hub' : '/signup'} className="font-medium text-primary-400 hover:text-primary-300 transition-colors">
                 Sign up
               </Link>
             </div>
@@ -183,7 +184,7 @@ export default function Login({ hubHost = false }: { hubHost?: boolean }) {
 
               <a
                 href="/api/auth/google"
-                onClick={() => setHubReturn(redirectTo === '/hub')}
+                onClick={() => setHubReturn(hubLogin)}
                 className="flex items-center justify-center gap-3 px-4 py-2.5 rounded-lg border border-dark-border-subtle bg-dark-bg-primary hover:bg-dark-bg-tertiary transition-colors text-sm text-dark-text-secondary"
               >
                 <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
@@ -197,7 +198,7 @@ export default function Login({ hubHost = false }: { hubHost?: boolean }) {
 
               <a
                 href="/api/auth/github/login"
-                onClick={() => setHubReturn(redirectTo === '/hub')}
+                onClick={() => setHubReturn(hubLogin)}
                 className="flex items-center justify-center gap-3 px-4 py-2.5 rounded-lg border border-dark-border-subtle bg-dark-bg-primary hover:bg-dark-bg-tertiary transition-colors text-sm text-dark-text-secondary"
               >
                 <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
