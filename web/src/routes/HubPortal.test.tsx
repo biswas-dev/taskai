@@ -44,7 +44,7 @@ it('starts on my Hubs, groups projects and follows a project link', async () => 
   render(<MemoryRouter><HubPortal /></MemoryRouter>)
   expect(await screen.findByText('1 of 2 online')).toBeInTheDocument()
   expect(screen.getAllByText('Desk')).toHaveLength(1)
-  expect(screen.getByText('· Offline').closest('a')).toHaveAttribute('href', '?project=2')
+  expect(screen.getByText('· Offline').closest('a')).toHaveAttribute('href', '/?project=2')
   expect(api.getProjects).not.toHaveBeenCalled()
   fireEvent.click(screen.getAllByText('Two')[0])
   expect(await screen.findByLabelText('Project')).toHaveValue('2')
