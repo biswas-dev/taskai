@@ -78,6 +78,7 @@ export function startSilentSSO(path: string, search: string): string {
   // The flow cookie must be set on the callback host.
   if (window.location.hostname === 'hub.taskai.cc') return 'https://taskai.cc/hub?sso=1'
   const next = safeNext(path + search) || '/app'
+  setHubReturn(isHubPath(next))
   return '/api/auth/sso?silent=1&next=' + encodeURIComponent(next)
 }
 
