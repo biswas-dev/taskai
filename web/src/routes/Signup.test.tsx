@@ -66,12 +66,12 @@ describe('Signup', () => {
     expect(screen.getByRole('link', { name: /sign in/i })).toHaveAttribute('href', '/login')
   })
 
-  it.each(['/hub', '/app'])('sets the provider return for %s after invite validation', async redirect => {
+  it.each([['/hub', 'GitHub'], ['/hub', 'Google'], ['/app', 'GitHub']])('sets the return for %s via %s after invite validation', async (redirect, provider) => {
     mockSearchParams = new URLSearchParams({ code: 'ABC123', redirect })
     vi.mocked(apiClient.validateInvite).mockResolvedValueOnce({ valid: true })
-    setHubReturn(true)
+    setHubReturn(redirect !== '/hub')
     render(<Signup />)
-    const link = await screen.findByText('Continue with GitHub')
+    const link = await screen.findByText('Continue with ' + provider)
     link.addEventListener('click', event => event.preventDefault())
     fireEvent.click(link)
     expect(takeHubReturn()).toBe(redirect === '/hub')

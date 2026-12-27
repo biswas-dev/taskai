@@ -1,7 +1,7 @@
 import { useState, FormEvent, useEffect } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../state/AuthContext'
-import { isHubPath, safeNext, setHubReturn } from '../lib/sso'
+import { hasHubReturn, isHubPath, safeNext, setHubReturn } from '../lib/sso'
 import { validateLoginForm } from '../lib/validation'
 import Card, { CardHeader, CardBody } from '../components/ui/Card'
 import TextInput from '../components/ui/TextInput'
@@ -16,13 +16,15 @@ export default function Login({ hubHost = false }: { hubHost?: boolean }) {
   const { login, error, loading, clearError, user } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const redirectTo = safeNext(searchParams.get('next')) || safeNext(searchParams.get('redirect')) || (hubHost ? '/' : '/app')
+  const oauthError = searchParams.get('oauth_error') || searchParams.get('error')
+  const retryHub = oauthError && hasHubReturn()
+  const redirectTo = safeNext(searchParams.get('next')) || safeNext(searchParams.get('redirect')) || (hubHost ? '/' : retryHub ? '/hub' : '/app')
   const hubLogin = hubHost || isHubPath(redirectTo)
-  const oauthError = searchParams.get('oauth_error')
 
   // Redirect if already logged in
   useEffect(() => {
     if (user) {
+      setHubReturn(false)
       navigate(redirectTo, { replace: true })
     }
   }, [user, navigate, redirectTo])
@@ -177,7 +179,7 @@ export default function Login({ hubHost = false }: { hubHost?: boolean }) {
             <div className="mt-4 flex flex-col gap-3">
               <a
                 onClick={() => setHubReturn(false)}
-                href={`/api/auth/sso${safeNext(searchParams.get('next')) ? `?next=${encodeURIComponent(safeNext(searchParams.get('next')) as string)}` : ''}`}
+                href={`/api/auth/sso${hubLogin ? '?next=%2Fhub' : safeNext(searchParams.get('next')) ? `?next=${encodeURIComponent(redirectTo)}` : ''}`}
                 className="flex items-center justify-center gap-3 px-4 py-2.5 rounded-lg border border-primary-500/40 bg-dark-bg-primary hover:bg-dark-bg-tertiary transition-colors text-sm text-dark-text-secondary"
               >
                 Sign in with AI Agent Lens

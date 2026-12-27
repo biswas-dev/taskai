@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import Login from './Login'
-import { takeHubReturn } from '../lib/sso'
+import { setHubReturn, takeHubReturn } from '../lib/sso'
 
 // Mock react-router-dom
 const mockNavigate = vi.fn()
@@ -153,6 +153,16 @@ describe('Login', () => {
     fireEvent.click(link)
     expect(takeHubReturn()).toBe(true)
     mockSearchParams.delete('next')
+  })
+
+  it('keeps the Hub after a provider cancels directly to login', () => {
+    setHubReturn(true)
+    mockSearchParams.set('error', 'cancelled')
+    render(<Login />)
+    expect(screen.getByText('Sign in to Brain Hub')).toBeInTheDocument()
+    expect(screen.getByText('Sign in with AI Agent Lens')).toHaveAttribute('href', '/api/auth/sso?next=%2Fhub')
+    mockSearchParams.delete('error')
+    setHubReturn(false)
   })
 
   it('rejects an external redirect', () => {
