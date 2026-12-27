@@ -21,6 +21,7 @@ afterEach(() => {
 describe('BrainHub', () => {
   it('says Brain Hub is MIT open source and TaskAI is proprietary', () => {
     render(<BrainHub />)
+    expect(screen.getByRole('link', { name: 'Open Brain Hub' })).toHaveAttribute('href', 'https://hub.taskai.cc/')
     expect(screen.getByText(/open source under the MIT license/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'MIT license' })).toHaveAttribute('href', 'https://github.com/anchoo2kewl/llm-brain/blob/main/LICENSE')
     expect(screen.getByText('TaskAI is a proprietary service. It is not open source.')).toBeInTheDocument()

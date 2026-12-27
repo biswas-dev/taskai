@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../state/AuthContext'
-import { rememberCompanySSO, safeNext } from '../lib/sso'
+import { rememberCompanySSO, isHubPath, safeNext, takeHubReturn } from '../lib/sso'
 
 /**
  * Handles the OAuth success redirect from the backend.
@@ -25,8 +25,10 @@ export default function OAuthCallback() {
     // Company SSO sends the token in the fragment so it never reaches server logs.
     const fragment = new URLSearchParams(window.location.hash.slice(1))
     const token = fragment.get('token') || searchParams.get('token')
-    const next = safeNext(fragment.get('next')) || '/app'
+    const hub = takeHubReturn()
+    const next = safeNext(fragment.get('next')) || (hub ? '/hub' : '/app')
     if (window.location.hash) window.history.replaceState(null, '', window.location.pathname)
+    const retry = isHubPath(next) ? '/login?next=/hub&oauth_error=' : '/login?oauth_error='
     const errorMsg = searchParams.get('error')
 
     if (token) {
@@ -35,17 +37,17 @@ export default function OAuthCallback() {
           if (fragment.get('sso') === '1') rememberCompanySSO() // only after a sign-in that worked
           navigate(next, { replace: true })
         })
-        .catch(() => navigate('/login?oauth_error=Authentication+failed', { replace: true }))
+        .catch(() => navigate(retry + 'Authentication+failed', { replace: true }))
       return
     }
 
     if (errorMsg) {
-      navigate(`/login?oauth_error=${encodeURIComponent(errorMsg)}`, { replace: true })
+      navigate(retry + encodeURIComponent(errorMsg), { replace: true })
       return
     }
 
     // No token and no error — something went wrong
-    navigate('/login?oauth_error=Unexpected+OAuth+response', { replace: true })
+    navigate(retry + 'Unexpected+OAuth+response', { replace: true })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (

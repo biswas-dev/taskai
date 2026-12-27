@@ -66,6 +66,12 @@ export default function BrainHub() {
                 <p className="mt-6 max-w-xl text-lg leading-relaxed text-dark-text-secondary md:text-xl">
                   Brain Hub runs Claude Code, Codex and Antigravity on machines you own. The apps just show them.
                 </p>
+                <div className="mt-6 flex flex-wrap items-center gap-3">
+                  <a href="https://hub.taskai.cc/" className="inline-flex min-h-[44px] items-center rounded-lg bg-primary-600 px-5 font-semibold text-white hover:bg-primary-500">
+                    Open Brain Hub
+                  </a>
+                  <span className="text-sm text-dark-text-secondary">Sign in with your TaskAI account</span>
+                </div>
                 <ul aria-label="Agents it runs" className="mt-5 flex flex-wrap gap-2">
                   {AGENTS.map(a => (
                     <li key={a.name} className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-dark-border-medium bg-dark-bg-primary px-3 text-sm font-medium">

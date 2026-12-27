@@ -23,6 +23,7 @@ const Tags = lazy(() => import('./routes/Tags'))
 const Admin = lazy(() => import('./routes/Admin'))
 const Settings = lazy(() => import('./routes/Settings'))
 const Memories = lazy(() => import('./routes/Memories'))
+const HubPortal = lazy(() => import('./routes/HubPortal'))
 const BrainHub = lazy(() => import('./routes/BrainHub'))
 const Assets = lazy(() => import('./routes/Assets'))
 const AcceptTeamInvite = lazy(() => import('./routes/AcceptTeamInvite'))
@@ -91,6 +92,8 @@ function NotFoundRoute() {
 }
 
 function AppRoutes() {
+  const hubHost = window.location.hostname === 'hub.taskai.cc'
+  const portal = <ProtectedRoute><HubPortal /></ProtectedRoute>
   const location = useLocation()
   const bgLocation = (location.state as { backgroundLocation?: Location })?.backgroundLocation
 
@@ -98,8 +101,9 @@ function AppRoutes() {
     <Suspense fallback={<RouteSpinner />}>
       <Routes location={bgLocation || location}>
         {/* Public routes */}
-        <Route path="/" element={<HomeRoute />} />
-        <Route path="/login" element={<Login />} />
+        <Route path="/" element={hubHost ? portal : <HomeRoute />} />
+        <Route path="/hub" element={portal} />
+        <Route path="/login" element={<Login hubHost={hubHost} />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />

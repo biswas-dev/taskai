@@ -78,7 +78,7 @@ export default function ProjectHubs({ project }: { project: Project }) {
         {project.shared_with_team && <p className="text-sm text-dark-text-secondary">
           To publish short summaries of tested fixes, enable automatic sharing under <strong>Team and memories</strong> and select <strong>Save fix sharing</strong>. Start a new session with Brain MCP enabled. The directory does not share transcripts.
         </p>}
-        <Link className="inline-block text-sm text-primary-400" to="?tab=wiki">Open shared lessons in the project wiki →</Link>
+        <Link className="inline-block text-sm text-primary-400" to={`/app/projects/${id}?tab=wiki`}>Open shared lessons in the project wiki →</Link>
       </div>
     </section>
   )
