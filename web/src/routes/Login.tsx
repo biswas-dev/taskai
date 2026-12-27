@@ -153,7 +153,7 @@ export default function Login({ hubHost = false }: { hubHost?: boolean }) {
 
             <div className="text-sm text-center">
               <span className="text-dark-text-quaternary">Don't have an account? </span>
-              <Link to={hubLogin ? '/signup?redirect=/hub' : '/signup'} className="font-medium text-primary-400 hover:text-primary-300 transition-colors">
+              <Link to={hubLogin ? 'https://taskai.cc/signup?redirect=/hub' : '/signup'} className="font-medium text-primary-400 hover:text-primary-300 transition-colors">
                 Sign up
               </Link>
             </div>
@@ -176,6 +176,7 @@ export default function Login({ hubHost = false }: { hubHost?: boolean }) {
 
             <div className="mt-4 flex flex-col gap-3">
               <a
+                onClick={() => setHubReturn(false)}
                 href={`/api/auth/sso${safeNext(searchParams.get('next')) ? `?next=${encodeURIComponent(safeNext(searchParams.get('next')) as string)}` : ''}`}
                 className="flex items-center justify-center gap-3 px-4 py-2.5 rounded-lg border border-primary-500/40 bg-dark-bg-primary hover:bg-dark-bg-tertiary transition-colors text-sm text-dark-text-secondary"
               >

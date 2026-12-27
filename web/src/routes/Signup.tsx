@@ -1,3 +1,4 @@
+import { safeNext, setHubReturn } from '../lib/sso'
 import { useState, FormEvent, useEffect } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../state/AuthContext'
@@ -12,7 +13,7 @@ export default function Signup() {
   const [searchParams] = useSearchParams()
   const inviteCodeFromURL = searchParams.get('code') || ''
   const emailFromURL = searchParams.get('email') || ''
-  const redirectTo = searchParams.get('redirect')
+  const redirectTo = safeNext(searchParams.get('redirect'))
 
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
@@ -194,6 +195,7 @@ export default function Signup() {
           {oauthReady && (
             <div className="mt-5 space-y-3">
               <a
+                onClick={() => setHubReturn(redirectTo === '/hub')}
                 href={`/api/auth/google?invite_code=${encodeURIComponent(inviteCode)}`}
                 className="flex items-center justify-center gap-3 px-4 py-2.5 rounded-lg border border-dark-border-subtle bg-dark-bg-primary hover:bg-dark-bg-tertiary transition-colors text-sm text-dark-text-secondary"
               >
@@ -207,6 +209,7 @@ export default function Signup() {
               </a>
 
               <a
+                onClick={() => setHubReturn(redirectTo === '/hub')}
                 href={`/api/auth/github/login?invite_code=${encodeURIComponent(inviteCode)}`}
                 className="flex items-center justify-center gap-3 px-4 py-2.5 rounded-lg border border-dark-border-subtle bg-dark-bg-primary hover:bg-dark-bg-tertiary transition-colors text-sm text-dark-text-secondary"
               >
@@ -331,7 +334,7 @@ export default function Signup() {
 
           <div className="mt-4 text-sm text-center">
             <span className="text-dark-text-quaternary">Already have an account? </span>
-            <Link to="/login" className="font-medium text-primary-400 hover:text-primary-300 transition-colors">
+            <Link to={redirectTo === '/hub' ? '/login?next=/hub' : '/login'} className="font-medium text-primary-400 hover:text-primary-300 transition-colors">
               Sign in
             </Link>
           </div>
