@@ -1,0 +1,5 @@
+/migrate
+/migrate-to-postgres
+/migrate-to-postgres-linux
+/migrate-to-postgres-linux-amd64
+/migrate-to-postgres-linux-arm64
