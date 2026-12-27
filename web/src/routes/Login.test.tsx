@@ -139,6 +139,7 @@ describe('Login', () => {
 
   it('offers the TaskAI account on the Hub host', () => {
     render(<Login hubHost />)
+    expect(screen.getByText('Sign up')).toHaveAttribute('href', 'https://taskai.cc/signup?redirect=/hub')
     expect(screen.getByText('Sign in to Brain Hub')).toBeInTheDocument()
     expect(screen.getByText(/Use your TaskAI session/)).toHaveAttribute('href', 'https://taskai.cc/hub')
   })
@@ -146,7 +147,7 @@ describe('Login', () => {
   it.each(['Google', 'GitHub'])('returns to the Hub after %s or signup', provider => {
     mockSearchParams.set('next', '/hub/?from=guide')
     render(<Login />)
-    expect(screen.getByText('Sign up')).toHaveAttribute('href', 'https://taskai.cc/signup?redirect=/hub')
+    expect(screen.getByText('Sign up')).toHaveAttribute('href', '/signup?redirect=/hub')
     const link = screen.getByText('Sign in with ' + provider)
     link.addEventListener('click', event => event.preventDefault())
     fireEvent.click(link)

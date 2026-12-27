@@ -33,6 +33,12 @@ describe('OAuthCallback', () => {
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/login?next=/hub&oauth_error=Authentication+failed', { replace: true }))
   })
 
+  it('recognizes the Hub path with a query during SSO retry', async () => {
+    loginWithToken.mockRejectedValueOnce(new Error('invalid'))
+    open('#token=bad&next=%2Fhub%2F%3Ffrom%3Dguide')
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/login?next=/hub&oauth_error=Authentication+failed', { replace: true }))
+  })
+
   beforeEach(() => {
     navigate.mockReset()
     loginWithToken.mockReset()

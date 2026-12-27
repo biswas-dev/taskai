@@ -1,7 +1,7 @@
 import { useState, FormEvent, useEffect } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../state/AuthContext'
-import { safeNext, setHubReturn } from '../lib/sso'
+import { isHubPath, safeNext, setHubReturn } from '../lib/sso'
 import { validateLoginForm } from '../lib/validation'
 import Card, { CardHeader, CardBody } from '../components/ui/Card'
 import TextInput from '../components/ui/TextInput'
@@ -17,7 +17,7 @@ export default function Login({ hubHost = false }: { hubHost?: boolean }) {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const redirectTo = safeNext(searchParams.get('next')) || safeNext(searchParams.get('redirect')) || (hubHost ? '/' : '/app')
-  const hubLogin = hubHost || /^\/hub\/?(?:[?#]|$)/.test(redirectTo)
+  const hubLogin = hubHost || isHubPath(redirectTo)
   const oauthError = searchParams.get('oauth_error')
 
   // Redirect if already logged in
@@ -153,7 +153,7 @@ export default function Login({ hubHost = false }: { hubHost?: boolean }) {
 
             <div className="text-sm text-center">
               <span className="text-dark-text-quaternary">Don't have an account? </span>
-              <Link to={hubLogin ? 'https://taskai.cc/signup?redirect=/hub' : '/signup'} className="font-medium text-primary-400 hover:text-primary-300 transition-colors">
+              <Link to={hubHost ? 'https://taskai.cc/signup?redirect=/hub' : hubLogin ? '/signup?redirect=/hub' : '/signup'} className="font-medium text-primary-400 hover:text-primary-300 transition-colors">
                 Sign up
               </Link>
             </div>

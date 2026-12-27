@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../state/AuthContext'
-import { rememberCompanySSO, safeNext, takeHubReturn } from '../lib/sso'
+import { rememberCompanySSO, isHubPath, safeNext, takeHubReturn } from '../lib/sso'
 
 /**
  * Handles the OAuth success redirect from the backend.
@@ -28,7 +28,7 @@ export default function OAuthCallback() {
     const hub = takeHubReturn()
     const next = safeNext(fragment.get('next')) || (hub ? '/hub' : '/app')
     if (window.location.hash) window.history.replaceState(null, '', window.location.pathname)
-    const retry = next === '/hub' ? '/login?next=/hub&oauth_error=' : '/login?oauth_error='
+    const retry = isHubPath(next) ? '/login?next=/hub&oauth_error=' : '/login?oauth_error='
     const errorMsg = searchParams.get('error')
 
     if (token) {

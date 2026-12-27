@@ -89,3 +89,7 @@ export function takeHubReturn() {
   setHubReturn(false)
   return hub
 }
+
+export function isHubPath(path: string | null) {
+  return !!path && /^\/hub\/?(?:[?#]|$)/.test(path)
+}
