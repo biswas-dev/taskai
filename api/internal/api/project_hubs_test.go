@@ -42,14 +42,16 @@ func TestProjectHubDirectory(t *testing.T) {
 	}
 	call(a, other, "0", "PUT", data, 429)
 	call(a, other, "0", "PUT", map[string]string{"name": "Test Mini", "alias": "000000000001"}, 204)
-	if _, err := s.DB.Exec("UPDATE project_hubs SET last_seen=last_seen-1000 WHERE alias IN ('000000000002','000000000003')"); err != nil {
+	if _, err := s.DB.Exec("UPDATE project_hubs SET last_seen=last_seen-CASE WHEN alias='000000000002' THEN 2000 ELSE 1000 END WHERE alias IN ('000000000002','000000000003')"); err != nil {
 		t.Fatal(err)
 	}
 	for _, alias := range []string{"000000000001", "abcdefabcdef"} {
 		call(a, other, "0", "PUT", map[string]string{"name": "Test Mini", "alias": alias}, 204)
-		var count int
-		if err := s.DB.QueryRow("SELECT count(*) FROM project_hubs h JOIN project_members m ON h.member_id=m.id WHERE m.project_id=$1", other).Scan(&count); err != nil || count != 64 {
-			t.Fatal(count, err)
+		var count, oldest, newer int
+		err := s.DB.QueryRow(`SELECT count(*),sum(CASE WHEN alias='000000000002' THEN 1 ELSE 0 END),sum(CASE WHEN alias='000000000003' THEN 1 ELSE 0 END)
+ FROM project_hubs h JOIN project_members m ON h.member_id=m.id WHERE m.project_id=$1`, other).Scan(&count, &oldest, &newer)
+		if err != nil || count != 64 || newer != 1 || (oldest == 1) != (alias == "000000000001") {
+			t.Fatal(count, oldest, newer, err)
 		}
 	}
 	if _, err := s.DB.Exec("UPDATE project_hubs SET last_seen=0"); err != nil {
