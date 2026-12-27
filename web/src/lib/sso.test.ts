@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { vi } from 'vitest'
-import { canTrySilentSSO, forgetCompanySSO, rememberCompanySSO, safeNext, startSilentSSO } from './sso'
+import { canTrySilentSSO, forgetCompanySSO, rememberCompanySSO, safeNext, startSilentSSO, takeHubReturn } from './sso'
 
 describe('company SSO helpers', () => {
   beforeEach(() => {
@@ -36,6 +36,13 @@ describe('company SSO helpers', () => {
     } finally {
       vi.unstubAllGlobals()
     }
+  })
+
+  it('keeps the Hub destination if silent company sign-in fails', () => {
+    startSilentSSO('/hub', '?sso=1')
+    expect(takeHubReturn()).toBe(true)
+    startSilentSSO('/app', '?sso=1')
+    expect(takeHubReturn()).toBe(false)
   })
 
   it('tries when a Hub link asks with ?sso=1', () => {
