@@ -65,7 +65,7 @@ export default function HubPortal() {
           ? <Directory prefs={prefs} />
           : <Projects selected={Number(project)} choose={id => setParams({ project: String(id) })} />}
       </main>
-      <HubSettings dialog={settings} prefs={prefs} change={change} reset={() => change(defaults)} saved={saved} />
+      <HubSettings dialog={settings} prefs={prefs} change={change} reset={() => change({ ...defaults, layout: prefs.layout })} saved={saved} />
     </div>
   )
 }
@@ -138,7 +138,7 @@ function Directory({ prefs }: { prefs: Preferences }) {
       </button>
     </div>
     {rows && stale && <p role="alert">Connection lost. These are the last known results.</p>}
-    {rows && updated && <p className="mb-3 text-xs text-dark-text-tertiary">Status as of {prefs.time === 'UTC' ? updated.toUTCString() : updated.toLocaleTimeString()}</p>}
+    {rows && updated && <p className="mb-3 text-xs text-dark-text-tertiary">Status as of {prefs.time === 'UTC' ? updated.toUTCString() : updated.toLocaleString()}</p>}
     {rows === undefined ? <p role="status">Loading Hubs…</p> : rows === null ? <p role="alert">Could not load your Hubs. Select Refresh to retry.</p> :
       <div className={prefs.layout === 'Compact' ? 'space-y-2' : 'grid gap-4 md:grid-cols-2'}>
         {visible.map((items, index) => {
@@ -158,7 +158,8 @@ function Directory({ prefs }: { prefs: Preferences }) {
             <p className="text-xs text-dark-text-tertiary">Last check-in · <time dateTime={seen.toISOString()}>{prefs.time === 'UTC' ? seen.toUTCString() : seen.toLocaleString()}</time></p>
             <div className="flex flex-wrap gap-2">
               {items.map(item => <Link key={item.project_id} to={'?project=' + item.project_id} className="flex min-w-0 items-center gap-2 rounded-lg bg-dark-bg-tertiary px-3 py-2 text-sm hover:underline">
-                <span className="truncate">{item.project}{!item.online && active ? ' · Offline' : ''}</span><span aria-hidden="true">→</span>
+                <span className="truncate">{item.project}</span>
+                {!item.online && active && <span className="shrink-0 text-dark-text-tertiary">· Offline</span>}<span aria-hidden="true">→</span>
               </Link>)}
             </div>
           </article>
