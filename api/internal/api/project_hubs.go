@@ -14,6 +14,8 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
+const hubHistorySeconds = 30 * 24 * 60 * 60
+
 var validHubName = regexp.MustCompile(`^[\pL\pN\pM._ ()'’-]{1,128}$`)
 var hubAlias = regexp.MustCompile("^[a-f0-9]{12}$")
 
@@ -77,7 +79,15 @@ func (s *Server) HandleProjectHubs(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
-		if _, err := tx.ExecContext(ctx, `DELETE FROM project_hubs WHERE last_seen<$1`, cutoff); err != nil {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM project_hubs WHERE last_seen<$1`, now-hubHistorySeconds); err != nil {
+			failure()
+			return
+		}
+		// Offline history must not block a new check-in at the 64-Hub limit.
+		if _, err := tx.ExecContext(ctx, `DELETE FROM project_hubs WHERE member_id=$1
+ AND NOT EXISTS (SELECT 1 FROM project_hubs WHERE member_id=$1 AND audience=$3 AND alias=$4)
+ AND (SELECT count(*) FROM project_hubs WHERE member_id=$1)>=64
+ AND (audience,alias) IN (SELECT audience,alias FROM project_hubs WHERE member_id=$1 AND last_seen<$2 ORDER BY last_seen LIMIT 1)`, member, cutoff, team, input.Alias); err != nil {
 			failure()
 			return
 		}
@@ -120,6 +130,51 @@ func (s *Server) HandleProjectHubs(w http.ResponseWriter, r *http.Request) {
 			failure()
 			return
 		}
+		out = append(out, h)
+	}
+	if rows.Err() != nil {
+		failure()
+		return
+	}
+	respondJSON(w, 200, out)
+}
+
+// HandleMyHubs never returns other members or the per-project aliases.
+func (s *Server) HandleMyHubs(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	uid, ok := GetUserID(r)
+	if !ok {
+		respondError(w, 401, "authentication required", "unauthorized")
+		return
+	}
+	now := time.Now().Unix()
+	rows, err := s.db.QueryContext(r.Context(), `SELECT h.hub_name,p.id,p.name,h.last_seen
+ FROM project_members m JOIN project_hubs h ON h.member_id=m.id JOIN projects p ON p.id=m.project_id
+ WHERE m.user_id=$1 AND h.last_seen>=$2
+ AND h.audience=(CASE WHEN p.shared_with_team THEN p.team_id ELSE 0 END)
+ AND (NOT p.shared_with_team OR EXISTS (SELECT 1 FROM team_members tm WHERE tm.team_id=p.team_id AND tm.user_id=m.user_id AND tm.status='active'))
+ ORDER BY h.last_seen DESC,h.hub_name,p.id`, uid, now-hubHistorySeconds)
+	failure := func() { respondError(w, 500, "Hub directory unavailable", "internal_error") }
+	if err != nil {
+		failure()
+		return
+	}
+	defer rows.Close()
+	type checkin struct {
+		Online    bool   `json:"online"`
+		Name      string `json:"name"`
+		ProjectID int64  `json:"project_id"`
+		Project   string `json:"project"`
+		LastSeen  int64  `json:"last_seen"`
+	}
+	out := []checkin{}
+	for rows.Next() {
+		var h checkin
+		if rows.Scan(&h.Name, &h.ProjectID, &h.Project, &h.LastSeen) != nil {
+			failure()
+			return
+		}
+		h.Online = h.LastSeen >= now-300
 		out = append(out, h)
 	}
 	if rows.Err() != nil {

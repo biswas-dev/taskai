@@ -452,6 +452,7 @@ func main() {
 			r.Use(server.APIRequestLogger)
 
 			r.Get("/me", server.HandleMe)
+			r.Get("/me/hubs", server.HandleMyHubs)
 			if sso != nil {
 				r.Get("/company", sso.HandleCompany)
 			}
