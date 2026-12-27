@@ -144,7 +144,7 @@ describe('Login', () => {
     expect(screen.getByText(/Use your TaskAI session/)).toHaveAttribute('href', 'https://taskai.cc/hub')
   })
 
-  it.each(['Google', 'GitHub'])('returns to the Hub after %s or signup', provider => {
+  it.each(['Google', 'GitHub', 'AI Agent Lens'])('returns to the Hub after %s or signup', provider => {
     mockSearchParams.set('next', '/hub/?from=guide')
     render(<Login />)
     expect(screen.getByText('Sign up')).toHaveAttribute('href', '/signup?redirect=/hub')
