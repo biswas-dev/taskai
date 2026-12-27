@@ -178,7 +178,7 @@ export default function Login({ hubHost = false }: { hubHost?: boolean }) {
 
             <div className="mt-4 flex flex-col gap-3">
               <a
-                onClick={() => setHubReturn(false)}
+                onClick={() => setHubReturn(hubLogin)}
                 href={`/api/auth/sso${hubLogin ? '?next=%2Fhub' : safeNext(searchParams.get('next')) ? `?next=${encodeURIComponent(redirectTo)}` : ''}`}
                 className="flex items-center justify-center gap-3 px-4 py-2.5 rounded-lg border border-primary-500/40 bg-dark-bg-primary hover:bg-dark-bg-tertiary transition-colors text-sm text-dark-text-secondary"
               >
