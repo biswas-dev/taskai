@@ -36,9 +36,9 @@ it('offers project setup for a new account', async () => {
 it('starts on my Hubs, groups projects and follows a project link', async () => {
   const now = Math.floor(Date.now() / 1000)
   vi.mocked(api.getMyHubs).mockResolvedValueOnce([
-    { name: 'Desk', last_seen: now, project: 'One', project_id: 1 },
-    { name: 'Desk', last_seen: now, project: 'Two', project_id: 2 },
-    { name: 'Laptop', last_seen: now - 601, project: 'Two', project_id: 2 },
+    { name: 'Desk', last_seen: now, online: true, project: 'One', project_id: 1 },
+    { name: 'Desk', last_seen: now, online: true, project: 'Two', project_id: 2 },
+    { name: 'Laptop', last_seen: now - 601, online: false, project: 'Two', project_id: 2 },
   ])
   vi.mocked(api.getProjects).mockClear().mockResolvedValueOnce([{ id: 1, name: 'One' }, { id: 2, name: 'Two' }])
   render(<MemoryRouter><HubPortal /></MemoryRouter>)
@@ -50,7 +50,7 @@ it('starts on my Hubs, groups projects and follows a project link', async () => 
 })
 
 it('filters settings and saves the offline preference', async () => {
-  vi.mocked(api.getMyHubs).mockResolvedValue([{ name: 'Remote', last_seen: 1, project: 'One', project_id: 1 }])
+  vi.mocked(api.getMyHubs).mockResolvedValue([{ name: 'Remote', last_seen: 1, online: false, project: 'One', project_id: 1 }])
   const view = render(<MemoryRouter><HubPortal /></MemoryRouter>)
   await screen.findByText('Remote')
   const dialog = view.container.querySelector('dialog')!
@@ -65,5 +65,23 @@ it('filters settings and saves the offline preference', async () => {
   view.unmount()
   render(<MemoryRouter><HubPortal /></MemoryRouter>)
   expect(await screen.findByText(/All Hubs are offline/)).toBeInTheDocument()
+  localStorage.clear()
+})
+
+it('keeps manual refresh manual and shows a dated snapshot only on network failure', async () => {
+  localStorage.setItem('brain-hub-view-v1', JSON.stringify({ refresh: 'Manual', layout: 'invalid' }))
+  vi.mocked(api.getMyHubs).mockReset().mockResolvedValueOnce([
+    { name: 'Studio', last_seen: 1, online: true, project: 'One', project_id: 1 },
+  ]).mockRejectedValueOnce(new TypeError('network')).mockRejectedValueOnce(new Error('denied'))
+  render(<MemoryRouter><HubPortal /></MemoryRouter>)
+  await screen.findByText('1 of 1 online')
+  fireEvent(document, new Event('visibilitychange'))
+  expect(api.getMyHubs).toHaveBeenCalledOnce()
+  fireEvent.click(screen.getByText('Refresh'))
+  await screen.findByText(/Connection lost/)
+  expect(screen.getByText('Studio')).toBeInTheDocument()
+  fireEvent.click(screen.getByText('Refresh'))
+  await screen.findByText(/Could not load/)
+  expect(screen.queryByText('Studio')).toBeNull()
   localStorage.clear()
 })

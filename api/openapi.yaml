@@ -548,8 +548,9 @@ paths:
                 type: array
                 items:
                   type: object
-                  required: [name, project_id, project, last_seen]
+                  required: [name, project_id, project, last_seen, online]
                   properties:
+                    online: {type: boolean}
                     name: {type: string}
                     project_id: {type: integer, format: int64}
                     project: {type: string}

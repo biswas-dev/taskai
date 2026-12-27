@@ -4,7 +4,8 @@ import Icon from '../components/BrainHubIcons'
 import { api, type Project } from '../lib/api'
 import { useAuth } from '../state/AuthContext'
 import ProjectHubs from './ProjectHubs'
-import HubSettings, { type Preferences } from './HubSettings'
+import HubSettings from './HubSettings'
+import { controls, type Preferences } from './hubPreferences'
 
 type Checkin = Awaited<ReturnType<typeof api.getMyHubs>>[number]
 const defaults: Preferences = { refresh: '60', layout: 'Cards', time: 'Local', order: 'Recent', offline: 'Show' }
@@ -15,8 +16,8 @@ function readPreferences() {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) || '{}')
     const prefs = { ...defaults }
-    for (const key of Object.keys(prefs) as (keyof Preferences)[]) {
-      if (typeof saved[key] === 'string') prefs[key] = saved[key]
+    for (const { key, options } of controls) {
+      if (options.some(value => value === saved[key])) prefs[key] = saved[key]
     }
     return prefs
   } catch { return defaults }
@@ -73,12 +74,8 @@ function Directory({ prefs }: { prefs: Preferences }) {
   const [rows, setRows] = useState<Checkin[] | null>()
   const [retry, setRetry] = useState(0)
   const [busy, setBusy] = useState(false)
-  const [now, setNow] = useState(Date.now())
-  useEffect(() => {
-    // Keep status current even with manual refresh.
-    const clock = window.setInterval(() => { if (!document.hidden) setNow(Date.now()) }, 30000)
-    return () => window.clearInterval(clock)
-  }, [])
+  const [updated, setUpdated] = useState<Date>()
+  const [stale, setStale] = useState(false)
   useEffect(() => {
     let active = true
     let timer: number
@@ -90,20 +87,27 @@ function Directory({ prefs }: { prefs: Preferences }) {
       setBusy(true)
       try {
         const result = await api.getMyHubs()
-        if (active) setRows(result)
-      } catch {
-        if (active) setRows(null)
+        if (active) {
+          setRows(result)
+          setUpdated(new Date())
+          setStale(false)
+        }
+      } catch (error) {
+        if (active) {
+          // Retain the last snapshot only for network failures, never on access errors.
+          setRows(previous => error instanceof TypeError && previous ? previous : null)
+          setStale(true)
+        }
       } finally {
         pending = false
         if (active) {
-          setNow(Date.now())
           setBusy(false)
           if (['30', '60', '300'].includes(prefs.refresh)) timer = window.setTimeout(load, Number(prefs.refresh) * 1000)
         }
       }
     }
     void load()
-    document.addEventListener('visibilitychange', load)
+    if (prefs.refresh !== 'Manual' || document.hidden) document.addEventListener('visibilitychange', load, { once: prefs.refresh === 'Manual' })
     return () => {
       active = false
       window.clearTimeout(timer)
@@ -121,10 +125,10 @@ function Directory({ prefs }: { prefs: Preferences }) {
     groups.set(row.name, sameName)
   }
   const hubs = Array.from(groups.values()).flat()
-  const recent = ([hub]: Checkin[]) => now - hub.last_seen * 1000 <= 300000
+  const recent = ([hub]: Checkin[]) => hub.online
   const online = hubs.filter(recent)
   const visible = prefs.offline === 'Hide' ? online : hubs
-  if (prefs.order === 'Name') visible.sort(([a], [b]) => a.name.localeCompare(b.name))
+  visible.sort(([a], [b]) => prefs.order === 'Name' ? a.name.localeCompare(b.name) : b.last_seen - a.last_seen)
   return <>
     <div className="mb-6 mt-2 flex flex-wrap items-center gap-3">
       <h1 className="text-3xl font-semibold tracking-tight">My Hubs</h1>
@@ -133,6 +137,8 @@ function Directory({ prefs }: { prefs: Preferences }) {
         <Icon name="refresh" className={'h-4 w-4 ' + (busy ? 'motion-safe:animate-spin' : '')} />Refresh
       </button>
     </div>
+    {rows && stale && <p role="alert">Connection lost. These are the last known results.</p>}
+    {rows && updated && <p className="mb-3 text-xs text-dark-text-tertiary">Status as of {prefs.time === 'UTC' ? updated.toUTCString() : updated.toLocaleTimeString()}</p>}
     {rows === undefined ? <p role="status">Loading Hubs…</p> : rows === null ? <p role="alert">Could not load your Hubs. Select Refresh to retry.</p> :
       <div className={prefs.layout === 'Compact' ? 'space-y-2' : 'grid gap-4 md:grid-cols-2'}>
         {visible.map((items, index) => {
@@ -152,7 +158,7 @@ function Directory({ prefs }: { prefs: Preferences }) {
             <p className="text-xs text-dark-text-tertiary">Last check-in · <time dateTime={seen.toISOString()}>{prefs.time === 'UTC' ? seen.toUTCString() : seen.toLocaleString()}</time></p>
             <div className="flex flex-wrap gap-2">
               {items.map(item => <Link key={item.project_id} to={'?project=' + item.project_id} className="flex min-w-0 items-center gap-2 rounded-lg bg-dark-bg-tertiary px-3 py-2 text-sm hover:underline">
-                <span className="truncate">{item.project}</span><span aria-hidden="true">→</span>
+                <span className="truncate">{item.project}{!item.online && active ? ' · Offline' : ''}</span><span aria-hidden="true">→</span>
               </Link>)}
             </div>
           </article>

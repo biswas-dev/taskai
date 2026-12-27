@@ -84,8 +84,10 @@ func (s *Server) HandleProjectHubs(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		// Offline history must not block a new check-in at the 64-Hub limit.
-		if _, err := tx.ExecContext(ctx, `DELETE FROM project_hubs WHERE member_id=$1 AND last_seen<$2
- AND (SELECT count(*) FROM project_hubs WHERE member_id=$1)>=64`, member, cutoff); err != nil {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM project_hubs WHERE member_id=$1
+ AND NOT EXISTS (SELECT 1 FROM project_hubs WHERE member_id=$1 AND audience=$3 AND alias=$4)
+ AND (SELECT count(*) FROM project_hubs WHERE member_id=$1)>=64
+ AND (audience,alias) IN (SELECT audience,alias FROM project_hubs WHERE member_id=$1 AND last_seen<$2 ORDER BY last_seen LIMIT 1)`, member, cutoff, team, input.Alias); err != nil {
 			failure()
 			return
 		}
@@ -145,12 +147,13 @@ func (s *Server) HandleMyHubs(w http.ResponseWriter, r *http.Request) {
 		respondError(w, 401, "authentication required", "unauthorized")
 		return
 	}
+	now := time.Now().Unix()
 	rows, err := s.db.QueryContext(r.Context(), `SELECT h.hub_name,p.id,p.name,h.last_seen
  FROM project_members m JOIN project_hubs h ON h.member_id=m.id JOIN projects p ON p.id=m.project_id
  WHERE m.user_id=$1 AND h.last_seen>=$2
  AND h.audience=(CASE WHEN p.shared_with_team THEN p.team_id ELSE 0 END)
  AND (NOT p.shared_with_team OR EXISTS (SELECT 1 FROM team_members tm WHERE tm.team_id=p.team_id AND tm.user_id=m.user_id AND tm.status='active'))
- ORDER BY h.last_seen DESC,h.hub_name,p.id`, uid, time.Now().Unix()-hubHistorySeconds)
+ ORDER BY h.last_seen DESC,h.hub_name,p.id`, uid, now-hubHistorySeconds)
 	failure := func() { respondError(w, 500, "Hub directory unavailable", "internal_error") }
 	if err != nil {
 		failure()
@@ -158,6 +161,7 @@ func (s *Server) HandleMyHubs(w http.ResponseWriter, r *http.Request) {
 	}
 	defer rows.Close()
 	type checkin struct {
+		Online    bool   `json:"online"`
 		Name      string `json:"name"`
 		ProjectID int64  `json:"project_id"`
 		Project   string `json:"project"`
@@ -170,6 +174,7 @@ func (s *Server) HandleMyHubs(w http.ResponseWriter, r *http.Request) {
 			failure()
 			return
 		}
+		h.Online = h.LastSeen >= now-300
 		out = append(out, h)
 	}
 	if rows.Err() != nil {
