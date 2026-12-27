@@ -1,3 +1,4 @@
+import { setHubReturn, takeHubReturn } from '../lib/sso'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
@@ -17,6 +18,21 @@ function open(hash: string) {
 }
 
 describe('OAuthCallback', () => {
+  it('uses a Hub return only once', async () => {
+    setHubReturn(true)
+    loginWithToken.mockResolvedValueOnce(undefined)
+    open('#token=test')
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/hub', { replace: true }))
+    expect(takeHubReturn()).toBe(false)
+  })
+
+  it('keeps the Hub destination on a failed sign-in', async () => {
+    setHubReturn(true)
+    loginWithToken.mockRejectedValueOnce(new Error('invalid'))
+    open('#token=bad')
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/login?next=/hub&oauth_error=Authentication+failed', { replace: true }))
+  })
+
   beforeEach(() => {
     navigate.mockReset()
     loginWithToken.mockReset()

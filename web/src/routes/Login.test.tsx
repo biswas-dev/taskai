@@ -136,3 +136,10 @@ describe('Login', () => {
     mockSearchParams.delete('next')
   })
 })
+
+it('offers the TaskAI account on the Hub host', () => {
+  mockAuthState.user = null
+  render(<Login hubHost />)
+  expect(screen.getByText('Sign in to Brain Hub')).toBeInTheDocument()
+  expect(screen.getByText(/Use your TaskAI session/)).toHaveAttribute('href', 'https://taskai.cc/hub')
+})

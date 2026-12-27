@@ -78,3 +78,14 @@ export function startSilentSSO(path: string, search: string): string {
   const next = safeNext(path + search) || '/app'
   return '/api/auth/sso?silent=1&next=' + encodeURIComponent(next)
 }
+
+// Provider callbacks return to TaskAI. Keep only a fixed destination in this tab.
+export function setHubReturn(hub: boolean) {
+  write('sessionStorage', 'taskai_hub_return', hub ? '1' : null)
+}
+
+export function takeHubReturn() {
+  const hub = read('sessionStorage', 'taskai_hub_return') === '1'
+  setHubReturn(false)
+  return hub
+}
