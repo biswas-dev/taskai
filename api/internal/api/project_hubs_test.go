@@ -84,3 +84,49 @@ func TestProjectHubDirectory(t *testing.T) {
 		t.Fatal("revoked member")
 	}
 }
+
+func TestMyHubs(t *testing.T) {
+	s := NewTestServer(t)
+	defer s.Close()
+	a := s.CreateTestUser(t, "a@example.org", "testpass")
+	b := s.CreateTestUser(t, "b@example.org", "testpass")
+	p := s.CreateTestProject(t, a, "One")
+	q := s.CreateTestProject(t, a, "Two")
+	s.AddProjectMember(t, p, b, a, "member")
+	register := func(user, project int64, name string) {
+		w, r := makeAuthRequest(t, "PUT", "/hubs?team_id=0", map[string]string{"name": name, "alias": "123456789abc"}, user, map[string]string{"projectId": fmt.Sprint(project)})
+		s.HandleProjectHubs(w, r)
+		if w.Code != 204 {
+			t.Fatal(w.Body.String())
+		}
+	}
+	mine := func() string {
+		w, r := makeAuthRequest(t, "GET", "/me/hubs", nil, a, nil)
+		s.HandleMyHubs(w, r)
+		if w.Code != 200 || w.Header().Get("Cache-Control") != "no-store" {
+			t.Fatal(w.Code)
+		}
+		return w.Body.String()
+	}
+	register(a, p, "Desktop")
+	if _, err := s.DB.Exec("UPDATE project_hubs SET last_seen=last_seen-600"); err != nil {
+		t.Fatal(err)
+	}
+	register(a, q, "Laptop")
+	register(b, p, "Other")
+	if got := mine(); !strings.Contains(got, "Desktop") || !strings.Contains(got, "Laptop") || strings.Contains(got, "Other") || strings.Contains(got, "123456789abc") {
+		t.Fatal(got)
+	}
+	if _, err := s.DB.Exec("DELETE FROM project_members WHERE user_id=$1 AND project_id=$2", a, q); err != nil {
+		t.Fatal(err)
+	}
+	if got := mine(); strings.Contains(got, "Laptop") {
+		t.Fatal(got)
+	}
+	if _, err := s.DB.Exec("UPDATE project_hubs SET last_seen=0"); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.TrimSpace(mine()); got != "[]" {
+		t.Fatal(got)
+	}
+}

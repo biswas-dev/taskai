@@ -532,6 +532,31 @@ paths:
         "403":
           description: Active team and project write access required
 
+  /api/me/hubs:
+    get:
+      summary: List my Hub check-ins across current project memberships for 30 days
+      operationId: listMyHubs
+      security:
+        - BearerAuth: []
+        - ApiKeyAuth: []
+      responses:
+        "200":
+          description: Private Hub check-ins, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [name, project_id, project, last_seen]
+                  properties:
+                    name: {type: string}
+                    project_id: {type: integer, format: int64}
+                    project: {type: string}
+                    last_seen: {type: integer, format: int64, description: Unix seconds}
+        "401":
+          description: Authentication required
+
   /api/projects/{projectId}/hubs:
     parameters:
       - $ref: "#/components/parameters/ProjectIdPath"
