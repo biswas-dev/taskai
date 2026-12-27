@@ -29,6 +29,15 @@ describe('company SSO helpers', () => {
     expect(canTrySilentSSO('')).toBe(true)
   })
 
+  it('starts Hub SSO on the callback host without forwarding query data', () => {
+    vi.stubGlobal('location', { hostname: 'hub.taskai.cc' })
+    try {
+      expect(startSilentSSO('/', '?sso=1&x=test')).toBe('https://taskai.cc/hub?sso=1')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('tries when a Hub link asks with ?sso=1', () => {
     expect(canTrySilentSSO('?sso=1')).toBe(true)
   })

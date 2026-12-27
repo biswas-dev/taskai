@@ -1,14 +1,14 @@
 import { useState, FormEvent, useEffect } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../state/AuthContext'
-import { safeNext } from '../lib/sso'
+import { hasHubReturn, isHubPath, safeNext, setHubReturn } from '../lib/sso'
 import { validateLoginForm } from '../lib/validation'
 import Card, { CardHeader, CardBody } from '../components/ui/Card'
 import TextInput from '../components/ui/TextInput'
 import Button from '../components/ui/Button'
 import FormError from '../components/ui/FormError'
 
-export default function Login() {
+export default function Login({ hubHost = false }: { hubHost?: boolean }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
@@ -16,13 +16,16 @@ export default function Login() {
   const { login, error, loading, clearError, user } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const redirectTo = safeNext(searchParams.get('next')) || searchParams.get('redirect')
-  const oauthError = searchParams.get('oauth_error')
+  const oauthError = searchParams.get('oauth_error') || searchParams.get('error')
+  const retryHub = oauthError && hasHubReturn()
+  const redirectTo = safeNext(searchParams.get('next')) || safeNext(searchParams.get('redirect')) || (hubHost ? '/' : retryHub ? '/hub' : '/app')
+  const hubLogin = hubHost || isHubPath(redirectTo)
 
   // Redirect if already logged in
   useEffect(() => {
     if (user) {
-      navigate(redirectTo || '/app', { replace: true })
+      setHubReturn(false)
+      navigate(redirectTo, { replace: true })
     }
   }, [user, navigate, redirectTo])
 
@@ -61,7 +64,7 @@ export default function Login() {
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-dark-bg-base to-dark-bg-primary px-4 relative">
       {/* Back to home */}
       <Link
-        to="/"
+        to={hubHost ? 'https://taskai.cc/brain-hub' : '/'}
         className="absolute top-6 left-6 text-sm text-dark-text-tertiary hover:text-dark-text-primary flex items-center gap-2 transition-colors duration-150"
       >
         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -79,10 +82,10 @@ export default function Login() {
               className="mx-auto h-16 w-16 mb-4"
             />
             <h2 className="text-xl font-semibold text-dark-text-primary tracking-tight">
-              Sign in to TaskAI
+              Sign in to {hubLogin ? 'Brain Hub' : 'TaskAI'}
             </h2>
             <p className="mt-2 text-xs text-dark-text-tertiary">
-              Welcome back
+              {hubLogin ? 'Use your TaskAI account' : 'Welcome back'}
             </p>
           </div>
         </CardHeader>
@@ -152,12 +155,17 @@ export default function Login() {
 
             <div className="text-sm text-center">
               <span className="text-dark-text-quaternary">Don't have an account? </span>
-              <Link to="/signup" className="font-medium text-primary-400 hover:text-primary-300 transition-colors">
+              <Link to={hubHost ? 'https://taskai.cc/signup?redirect=/hub' : hubLogin ? '/signup?redirect=/hub' : '/signup'} className="font-medium text-primary-400 hover:text-primary-300 transition-colors">
                 Sign up
               </Link>
             </div>
           </form>
 
+          {hubHost ? (
+            <a className="mt-6 block text-center text-sm text-primary-400" href="https://taskai.cc/hub">
+              Use your TaskAI session or single sign-on
+            </a>
+          ) : (
           <div className="mt-6">
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
@@ -170,7 +178,8 @@ export default function Login() {
 
             <div className="mt-4 flex flex-col gap-3">
               <a
-                href={`/api/auth/sso${safeNext(searchParams.get('next')) ? `?next=${encodeURIComponent(safeNext(searchParams.get('next')) as string)}` : ''}`}
+                onClick={() => setHubReturn(false)}
+                href={`/api/auth/sso${hubLogin ? '?next=%2Fhub' : safeNext(searchParams.get('next')) ? `?next=${encodeURIComponent(redirectTo)}` : ''}`}
                 className="flex items-center justify-center gap-3 px-4 py-2.5 rounded-lg border border-primary-500/40 bg-dark-bg-primary hover:bg-dark-bg-tertiary transition-colors text-sm text-dark-text-secondary"
               >
                 Sign in with AI Agent Lens
@@ -178,6 +187,7 @@ export default function Login() {
 
               <a
                 href="/api/auth/google"
+                onClick={() => setHubReturn(hubLogin)}
                 className="flex items-center justify-center gap-3 px-4 py-2.5 rounded-lg border border-dark-border-subtle bg-dark-bg-primary hover:bg-dark-bg-tertiary transition-colors text-sm text-dark-text-secondary"
               >
                 <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
@@ -191,6 +201,7 @@ export default function Login() {
 
               <a
                 href="/api/auth/github/login"
+                onClick={() => setHubReturn(hubLogin)}
                 className="flex items-center justify-center gap-3 px-4 py-2.5 rounded-lg border border-dark-border-subtle bg-dark-bg-primary hover:bg-dark-bg-tertiary transition-colors text-sm text-dark-text-secondary"
               >
                 <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
@@ -200,6 +211,7 @@ export default function Login() {
               </a>
             </div>
           </div>
+          )}
         </CardBody>
       </Card>
     </div>

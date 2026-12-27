@@ -75,6 +75,27 @@ export function forgetCompanySSO() {
 /** startSilentSSO records the try for this tab and returns the SSO URL. */
 export function startSilentSSO(path: string, search: string): string {
   write('sessionStorage', TRIED, '1')
+  // The flow cookie must be set on the callback host.
+  if (window.location.hostname === 'hub.taskai.cc') return 'https://taskai.cc/hub?sso=1'
   const next = safeNext(path + search) || '/app'
   return '/api/auth/sso?silent=1&next=' + encodeURIComponent(next)
+}
+
+// Provider callbacks return to TaskAI. Keep only a fixed destination in this tab.
+export function setHubReturn(hub: boolean) {
+  write('sessionStorage', 'taskai_hub_return', hub ? '1' : null)
+}
+
+export function hasHubReturn() {
+  return read('sessionStorage', 'taskai_hub_return') === '1'
+}
+
+export function takeHubReturn() {
+  const hub = hasHubReturn()
+  setHubReturn(false)
+  return hub
+}
+
+export function isHubPath(path: string | null) {
+  return !!path && /^\/hub\/?(?:[?#]|$)/.test(path)
 }

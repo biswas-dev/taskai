@@ -1,3 +1,5 @@
+import { apiClient } from '../lib/api'
+import { setHubReturn, takeHubReturn } from '../lib/sso'
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -62,6 +64,17 @@ describe('Signup', () => {
     expect(screen.getByText(/create your account/i)).toBeInTheDocument()
     expect(screen.getByText(/already have an account/i)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /sign in/i })).toHaveAttribute('href', '/login')
+  })
+
+  it.each([['/hub', 'GitHub'], ['/hub', 'Google'], ['/app', 'GitHub']])('sets the return for %s via %s after invite validation', async (redirect, provider) => {
+    mockSearchParams = new URLSearchParams({ code: 'ABC123', redirect })
+    vi.mocked(apiClient.validateInvite).mockResolvedValueOnce({ valid: true })
+    setHubReturn(redirect !== '/hub')
+    render(<Signup />)
+    const link = await screen.findByText('Continue with ' + provider)
+    link.addEventListener('click', event => event.preventDefault())
+    fireEvent.click(link)
+    expect(takeHubReturn()).toBe(redirect === '/hub')
   })
 
   it('shows invite code from URL search params', async () => {

@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import Login from './Login'
+import { setHubReturn, takeHubReturn } from '../lib/sso'
 
 // Mock react-router-dom
 const mockNavigate = vi.fn()
@@ -134,5 +135,41 @@ describe('Login', () => {
     render(<Login />)
     expect(mockNavigate).toHaveBeenCalledWith('/app/company', { replace: true })
     mockSearchParams.delete('next')
+  })
+
+  it('offers the TaskAI account on the Hub host', () => {
+    render(<Login hubHost />)
+    expect(screen.getByText('Sign up')).toHaveAttribute('href', 'https://taskai.cc/signup?redirect=/hub')
+    expect(screen.getByText('Sign in to Brain Hub')).toBeInTheDocument()
+    expect(screen.getByText(/Use your TaskAI session/)).toHaveAttribute('href', 'https://taskai.cc/hub')
+  })
+
+  it.each(['Google', 'GitHub'])('returns to the Hub after %s or signup', provider => {
+    mockSearchParams.set('next', '/hub/?from=guide')
+    render(<Login />)
+    expect(screen.getByText('Sign up')).toHaveAttribute('href', '/signup?redirect=/hub')
+    const link = screen.getByText('Sign in with ' + provider)
+    link.addEventListener('click', event => event.preventDefault())
+    fireEvent.click(link)
+    expect(takeHubReturn()).toBe(true)
+    mockSearchParams.delete('next')
+  })
+
+  it('keeps the Hub after a provider cancels directly to login', () => {
+    setHubReturn(true)
+    mockSearchParams.set('error', 'cancelled')
+    render(<Login />)
+    expect(screen.getByText('Sign in to Brain Hub')).toBeInTheDocument()
+    expect(screen.getByText('Sign in with AI Agent Lens')).toHaveAttribute('href', '/api/auth/sso?next=%2Fhub')
+    mockSearchParams.delete('error')
+    setHubReturn(false)
+  })
+
+  it('rejects an external redirect', () => {
+    mockSearchParams.set('redirect', '//example.org')
+    mockAuthState.user = { id: 1, email: 'a@b.c', is_admin: false, created_at: '' }
+    render(<Login />)
+    expect(mockNavigate).toHaveBeenCalledWith('/app', { replace: true })
+    mockSearchParams.delete('redirect')
   })
 })
