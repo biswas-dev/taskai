@@ -3437,6 +3437,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        online: boolean;
                         name: string;
                         /** Format: int64 */
                         project_id: number;
