@@ -37,13 +37,14 @@ it('starts on my Hubs, groups projects and follows a project link', async () => 
   const now = Math.floor(Date.now() / 1000)
   vi.mocked(api.getMyHubs).mockResolvedValueOnce([
     { name: 'Desk', last_seen: now, online: true, project: 'One', project_id: 1 },
-    { name: 'Desk', last_seen: now, online: true, project: 'Two', project_id: 2 },
+    { name: 'Desk', last_seen: now - 600, online: false, project: 'Two', project_id: 2 },
     { name: 'Laptop', last_seen: now - 601, online: false, project: 'Two', project_id: 2 },
   ])
   vi.mocked(api.getProjects).mockClear().mockResolvedValueOnce([{ id: 1, name: 'One' }, { id: 2, name: 'Two' }])
   render(<MemoryRouter><HubPortal /></MemoryRouter>)
   expect(await screen.findByText('1 of 2 online')).toBeInTheDocument()
   expect(screen.getAllByText('Desk')).toHaveLength(1)
+  expect(screen.getByText('· Offline').closest('a')).toHaveAttribute('href', '?project=2')
   expect(api.getProjects).not.toHaveBeenCalled()
   fireEvent.click(screen.getAllByText('Two')[0])
   expect(await screen.findByLabelText('Project')).toHaveValue('2')
