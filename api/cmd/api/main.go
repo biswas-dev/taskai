@@ -482,6 +482,9 @@ func main() {
 			r.Get("/projects/{projectId}/hub-activity", server.HandleHubActivity)
 			r.Post("/projects/{projectId}/hub-activity", server.HandleHubActivity)
 			r.Get("/projects/{projectId}/hubs", server.HandleProjectHubs)
+			r.Get("/teams/{teamId}/hub-memories", server.HandleProjectMemories)
+			r.Post("/teams/{teamId}/hub-memories", server.HandleProjectMemories)
+			r.Delete("/teams/{teamId}/hub-memories/{memoryId}", server.HandleProjectMemories)
 			r.Put("/projects/{projectId}/hubs", server.HandleProjectHubs)
 
 			// Wiki routes

@@ -220,7 +220,7 @@ export default function ProjectSettings({ embedded, projectIdOverride }: Project
           <p>This changes who can be given access to the project.</p>
           <ul className="list-disc pl-5 space-y-1">
             {project.shared_with_team
-              ? <li>Everyone in <strong className="text-dark-text-primary">{target.name}</strong> gets access, because the project is open to its company.</li>
+              ? <li>Everyone in <strong className="text-dark-text-primary">{target.name}</strong> gets access, because the subproject is open to its parent project.</li>
               : <li>Only members of <strong className="text-dark-text-primary">{target.name}</strong> can be invited from now on.</li>}
             <li>People in {currentTeam} who are not already on the project can no longer be invited.</li>
             <li>Everyone who is already a member keeps their access.</li>
@@ -255,8 +255,8 @@ export default function ProjectSettings({ embedded, projectIdOverride }: Project
       setProject(await apiClient.updateProject(projectId, { shared_with_team: shared }))
       await loadMembers()
       setMemberSuccess(shared
-        ? `Everyone in ${projectTeamName ?? 'the company'} now has access.`
-        : 'New company members will no longer be added. Current members keep their access.')
+        ? `Everyone in ${projectTeamName ?? 'the parent project'} now has access.`
+        : 'New project members will no longer be added. Current members keep their access.')
     } catch (error: unknown) {
       setMemberError(error instanceof Error ? error.message : 'Failed to change sharing')
     } finally {
@@ -795,7 +795,7 @@ export default function ProjectSettings({ embedded, projectIdOverride }: Project
               {/* Project team */}
               <div className="mb-4 p-4 bg-dark-bg-secondary border border-dark-border-subtle rounded-lg flex items-center justify-between gap-3 flex-wrap">
                 <div>
-                  <p className="text-sm text-dark-text-secondary">Company</p>
+                  <p className="text-sm text-dark-text-secondary">Parent project</p>
                   <p className="font-medium text-dark-text-primary">{projectTeamName ?? 'Not assigned'}</p>
                   <label className="mt-2 flex items-center gap-2 text-sm text-dark-text-secondary">
                     <input
@@ -804,7 +804,7 @@ export default function ProjectSettings({ embedded, projectIdOverride }: Project
                       disabled={!isProjectOwner || isChangingTeam}
                       onChange={e => void handleToggleShared(e.target.checked)}
                     />
-                    Everyone in {projectTeamName ?? 'the company'} has access
+                    Everyone in {projectTeamName ?? 'the parent project'} has access
                   </label>
                 </div>
                 {isProjectOwner && myTeams.length > 1 && (

@@ -39,10 +39,10 @@ describe('ProjectModal', () => {
   it('renders modal with form when isOpen is true', () => {
     render(<ProjectModal {...defaultProps} />)
 
-    expect(screen.getByText('Create New Project')).toBeInTheDocument()
+    expect(screen.getByText('New subproject')).toBeInTheDocument()
     expect(screen.getByLabelText(/project name/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/description/i)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /create project/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /create subproject/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /cancel/i })).toBeInTheDocument()
   })
 
@@ -52,10 +52,10 @@ describe('ProjectModal', () => {
 
     // Type a space to bypass the HTML required attribute, but fail the trim check
     await user.type(screen.getByLabelText(/project name/i), ' ')
-    await user.click(screen.getByRole('button', { name: /create project/i }))
+    await user.click(screen.getByRole('button', { name: /create subproject/i }))
 
     await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent('Project name is required')
+      expect(screen.getByRole('alert')).toHaveTextContent('Subproject name is required')
     })
     expect(mockedCreateProject).not.toHaveBeenCalled()
   })
@@ -69,7 +69,7 @@ describe('ProjectModal', () => {
 
     await user.type(screen.getByLabelText(/project name/i), 'Test Project')
     await user.type(screen.getByLabelText(/description/i), 'A test description')
-    await user.click(screen.getByRole('button', { name: /create project/i }))
+    await user.click(screen.getByRole('button', { name: /create subproject/i }))
 
     await waitFor(() => {
       expect(mockedCreateProject).toHaveBeenCalledWith({
@@ -88,7 +88,7 @@ describe('ProjectModal', () => {
     render(<ProjectModal {...defaultProps} />)
 
     await user.type(screen.getByLabelText(/project name/i), 'New Project')
-    await user.click(screen.getByRole('button', { name: /create project/i }))
+    await user.click(screen.getByRole('button', { name: /create subproject/i }))
 
     await waitFor(() => {
       expect(defaultProps.onProjectCreated).toHaveBeenCalledWith(mockProject)
@@ -103,7 +103,7 @@ describe('ProjectModal', () => {
     render(<ProjectModal {...defaultProps} />)
 
     await user.type(screen.getByLabelText(/project name/i), 'Failing Project')
-    await user.click(screen.getByRole('button', { name: /create project/i }))
+    await user.click(screen.getByRole('button', { name: /create subproject/i }))
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent('Server error')
@@ -119,7 +119,7 @@ describe('ProjectModal', () => {
     render(<ProjectModal {...defaultProps} />)
 
     await user.type(screen.getByLabelText(/project name/i), 'Some Project')
-    await user.click(screen.getByRole('button', { name: /create project/i }))
+    await user.click(screen.getByRole('button', { name: /create subproject/i }))
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent('Failed to create project')
@@ -140,7 +140,7 @@ describe('ProjectModal', () => {
     render(<ProjectModal {...defaultProps} />)
 
     // The backdrop is the first div inside the fixed container
-    const backdrop = screen.getByText('Create New Project')
+    const backdrop = screen.getByText('New subproject')
       .closest('.fixed.inset-0.z-50')!
       .querySelector('.fixed.inset-0.bg-black')!
 
@@ -163,10 +163,10 @@ describe('ProjectModal', () => {
     render(<ProjectModal {...defaultProps} />)
 
     await user.type(screen.getByLabelText(/project name/i), '   ')
-    await user.click(screen.getByRole('button', { name: /create project/i }))
+    await user.click(screen.getByRole('button', { name: /create subproject/i }))
 
     await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent('Project name is required')
+      expect(screen.getByRole('alert')).toHaveTextContent('Subproject name is required')
     })
     expect(mockedCreateProject).not.toHaveBeenCalled()
   })
@@ -179,7 +179,7 @@ describe('ProjectModal', () => {
     render(<ProjectModal {...defaultProps} />)
 
     await user.type(screen.getByLabelText(/project name/i), 'No Desc')
-    await user.click(screen.getByRole('button', { name: /create project/i }))
+    await user.click(screen.getByRole('button', { name: /create subproject/i }))
 
     await waitFor(() => {
       expect(mockedCreateProject).toHaveBeenCalledWith({
@@ -200,12 +200,12 @@ describe('ProjectModal', () => {
 
     render(<ProjectModal {...defaultProps} />)
 
-    const teamSelect = await screen.findByLabelText('Company')
+    const teamSelect = await screen.findByLabelText('Parent project')
     await waitFor(() => expect(teamSelect).toHaveTextContent('Elastio'))
     await pickOption(user, teamSelect, 'Intelliviz')
     await user.click(screen.getByRole('checkbox', { name: /Everyone in Intelliviz has access/ }))
     await user.type(screen.getByLabelText(/project name/i), 'Dashboard')
-    await user.click(screen.getByRole('button', { name: /create project/i }))
+    await user.click(screen.getByRole('button', { name: /create subproject/i }))
 
     await waitFor(() => {
       expect(mockedCreateProject).toHaveBeenCalledWith({ name: 'Dashboard', description: undefined, team_id: 2, shared_with_team: false })
@@ -215,6 +215,6 @@ describe('ProjectModal', () => {
   it('hides the team picker for single-team users', async () => {
     render(<ProjectModal {...defaultProps} />)
     await waitFor(() => expect(api.listTeams).toHaveBeenCalled())
-    expect(screen.queryByLabelText('Company')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Parent project')).not.toBeInTheDocument()
   })
 })

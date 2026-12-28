@@ -23,6 +23,7 @@ const Tags = lazy(() => import('./routes/Tags'))
 const Admin = lazy(() => import('./routes/Admin'))
 const Settings = lazy(() => import('./routes/Settings'))
 const Memories = lazy(() => import('./routes/Memories'))
+const HubLanding = lazy(() => import('./routes/HubLanding'))
 const HubPortal = lazy(() => import('./routes/HubPortal'))
 const BrainHub = lazy(() => import('./routes/BrainHub'))
 const Assets = lazy(() => import('./routes/Assets'))
@@ -93,6 +94,7 @@ function NotFoundRoute() {
 
 function AppRoutes() {
   const hubHost = window.location.hostname === 'hub.taskai.cc'
+  const { user, loading } = useAuth()
   const portal = <ProtectedRoute><HubPortal /></ProtectedRoute>
   const location = useLocation()
   const bgLocation = (location.state as { backgroundLocation?: Location })?.backgroundLocation
@@ -101,7 +103,7 @@ function AppRoutes() {
     <Suspense fallback={<RouteSpinner />}>
       <Routes location={bgLocation || location}>
         {/* Public routes */}
-        <Route path="/" element={hubHost ? portal : <HomeRoute />} />
+        <Route path="/" element={hubHost ? (!loading && !user && !location.search ? <HubLanding /> : portal) : <HomeRoute />} />
         <Route path="/hub" element={portal} />
         <Route path="/login" element={<Login hubHost={hubHost} />} />
         <Route path="/signup" element={<Signup />} />
