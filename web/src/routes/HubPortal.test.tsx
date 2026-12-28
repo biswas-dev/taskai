@@ -19,6 +19,8 @@ it('retries the directory, switches project scope and signs out', async () => {
   render(<MemoryRouter initialEntries={['/?project=']}><HubPortal /></MemoryRouter>)
   fireEvent.click(await screen.findByText('Try again'))
   const select = await screen.findByLabelText('Project')
+  expect(select).toHaveValue('')
+  fireEvent.change(select, { target: { value: '1' } })
   expect(api.getProjectHubs).toHaveBeenCalledWith(1, 0)
   fireEvent.change(select, { target: { value: '2' } })
   expect(api.getProjectHubs).toHaveBeenLastCalledWith(2, 9)
@@ -30,7 +32,7 @@ it('retries the directory, switches project scope and signs out', async () => {
 it('offers project setup for a new account', async () => {
   vi.mocked(api.getProjects).mockResolvedValueOnce([])
   render(<MemoryRouter initialEntries={['/?project=']}><HubPortal /></MemoryRouter>)
-  expect(await screen.findByText(/Create a project/)).toHaveAttribute('href', '/app')
+  expect(await screen.findByText(/Create a TaskAI project/)).toHaveAttribute('href', '/app')
 })
 
 it('starts on my Hubs, groups projects and follows a project link', async () => {
@@ -85,4 +87,14 @@ it('keeps manual refresh manual and shows a dated snapshot only on network failu
   await screen.findByText(/Could not load/)
   expect(screen.queryByText('Studio')).toBeNull()
   localStorage.clear()
+})
+
+it('shows a private Hub with no project and no project link', async () => {
+  vi.mocked(api.getMyHubs).mockResolvedValueOnce([
+    { name: 'Home', last_seen: 1, online: true, project: '', project_id: 0 },
+  ])
+  render(<MemoryRouter><HubPortal /></MemoryRouter>)
+  expect(await screen.findByText('Home')).toBeInTheDocument()
+  expect(screen.getByText(/No project required/)).toBeInTheDocument()
+  expect(screen.getByRole('article').querySelector('a')).toBeNull()
 })

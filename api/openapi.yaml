@@ -533,15 +533,41 @@ paths:
           description: Active team and project write access required
 
   /api/me/hubs:
+    put:
+      summary: Record a private Hub check-in without a project
+      operationId: checkInAccountHub
+      security:
+        - BearerAuth: []
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [alias, name]
+              properties:
+                name: {type: string, minLength: 1, maxLength: 128}
+                alias: {type: string, pattern: "^[a-f0-9]{12}$"}
+      responses:
+        "204":
+          description: Hub recorded for this account only
+        "400":
+          description: Invalid Hub name or alias
+        "401":
+          description: Authentication required
+        "429":
+          description: Hub limit reached
     get:
-      summary: List my Hub check-ins across current project memberships for 30 days
+      summary: List my private and project Hub check-ins for 30 days
       operationId: listMyHubs
       security:
         - BearerAuth: []
         - ApiKeyAuth: []
       responses:
         "200":
-          description: Private Hub check-ins, newest first
+          description: Account check-ins have project_id zero and an empty project name. Entries are newest first.
           content:
             application/json:
               schema:

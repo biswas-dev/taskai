@@ -453,6 +453,7 @@ func main() {
 
 			r.Get("/me", server.HandleMe)
 			r.Get("/me/hubs", server.HandleMyHubs)
+			r.Put("/me/hubs", server.HandleMyHubs)
 			if sso != nil {
 				r.Get("/company", sso.HandleCompany)
 			}

@@ -70,6 +70,7 @@ func buildTestRouter(server *Server) chi.Router {
 
 			r.Get("/me", server.HandleMe)
 			r.Get("/me/hubs", server.HandleMyHubs)
+			r.Put("/me/hubs", server.HandleMyHubs)
 			r.Patch("/me", server.HandleUpdateProfile)
 			r.Get("/company", NewSSO(SSOConfig{}, server).HandleCompany) // registered when company SSO is set up
 

@@ -67,7 +67,7 @@ export default function HubSettings({ dialog, prefs, change, reset, saved }: {
         <h3 className="text-xs font-semibold uppercase tracking-widest text-[var(--bh-client)]">TaskAI account</h3>
         <p className="break-words">{user?.email}</p>
         <p>TaskAI user ID · {user?.id}</p>
-        <p className="text-dark-text-tertiary">Your account shows your Hubs. Each Hub server uses an API key to check in. Project members can see the name and last check-in of a shared Hub. They cannot open your terminals here.</p>
+        <p className="text-dark-text-tertiary">Sign in here with Google, GitHub or email. On each Hub, open Settings → Shared memory and add a key from this account. Pair your Hubs to sync private memory. Team sharing is optional.</p>
         <div className="flex flex-wrap gap-4 text-primary-400">
           <Link to="/app/settings">Account settings →</Link>
           <Link to="/app/settings#api-keys">Manage API keys →</Link>
