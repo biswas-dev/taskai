@@ -79,8 +79,8 @@ describe('TeamsPanel', () => {
     await screen.findByText('bob@elastio.test')
 
     mocks.listTeams.mockResolvedValue([elastio, intelliviz, acme])
-    await user.click(screen.getByRole('button', { name: '+ New team' }))
-    await user.type(screen.getByLabelText('New team name'), 'Acme')
+    await user.click(screen.getByRole('button', { name: '+ New project' }))
+    await user.type(screen.getByLabelText('New project name'), 'Acme')
     await user.click(screen.getByRole('button', { name: 'Create' }))
 
     await waitFor(() => expect(mocks.createTeam).toHaveBeenCalledWith('Acme'))

@@ -187,7 +187,7 @@ npm run dev
 
 1. **Create an account** - Navigate to http://localhost:5173/signup
 2. **Login** - Use your credentials
-3. **Create a project** - Click "New Project"
+3. **Create a subproject** - Click "New subproject"
 4. **Add tasks** - Start tracking your work!
 
 ---

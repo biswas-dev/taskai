@@ -51,11 +51,11 @@ export default function Company() {
     <div className="p-6 max-w-4xl space-y-6">
       <div>
         <h1 className="text-xl font-semibold text-dark-text-primary">{company.name}</h1>
-        <p className="mt-1 text-sm text-dark-text-tertiary">Company members and shared projects</p>
+        <p className="mt-1 text-sm text-dark-text-tertiary">Project team and shared subprojects</p>
       </div>
 
       <div className="rounded-lg border border-primary-500/30 bg-primary-500/10 px-4 py-3 text-sm text-dark-text-secondary" role="note">
-        All {company.name} members are members of all {company.name} projects. Membership comes from company SSO
+        All {company.name} project members can access its shared subprojects. Membership comes from company SSO
         ({company.domain}): people join when they are added there, and lose access when they are disabled there.
       </div>
 
@@ -79,7 +79,7 @@ export default function Company() {
       </section>
 
       <section aria-labelledby="company-projects">
-        <h2 id="company-projects" className="text-sm font-semibold text-dark-text-primary mb-2">Shared projects ({company.projects.length})</h2>
+        <h2 id="company-projects" className="text-sm font-semibold text-dark-text-primary mb-2">Shared subprojects ({company.projects.length})</h2>
         <ul className="flex flex-wrap gap-2">
           {company.projects.map(p => (
             <li key={p.id}>

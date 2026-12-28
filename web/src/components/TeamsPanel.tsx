@@ -176,7 +176,7 @@ export default function TeamsPanel() {
 
   const handleDeleteTeam = async () => {
     if (!selectedTeam) return
-    if (!(await dialog.confirm({ title: 'Delete team?', message: `Delete the team "${selectedTeam.name}"? Its members lose access to the team, but keep any project access they were given.`, confirmLabel: 'Delete', danger: true }))) return
+    if (!(await dialog.confirm({ title: 'Delete team?', message: `Delete the team "${selectedTeam.name}"? This deletes all shared project memories. Members keep direct access to their subprojects.`, confirmLabel: 'Delete', danger: true }))) return
     resetMessages()
     setIsChangingTeam(true)
     try {
@@ -338,9 +338,9 @@ export default function TeamsPanel() {
           </svg>
         </div>
         <div className="flex-1 min-w-0">
-          <h2 className="text-xl font-semibold text-dark-text-primary mb-1">Teams</h2>
+          <h2 className="text-xl font-semibold text-dark-text-primary mb-1">Projects and members</h2>
           <p className="text-sm text-dark-text-secondary mb-6">
-            Keep each company or client in its own team. People only see members of the teams they belong to.
+            Each project has one team and one shared memory. Subprojects control access to tasks and documents.
           </p>
 
           {teamSuccess && (
@@ -380,17 +380,17 @@ export default function TeamsPanel() {
           {/* Team switcher */}
           <div className="mb-6">
             <div className="flex items-center justify-between mb-2">
-              <h3 className="text-sm font-semibold text-dark-text-primary">Your teams</h3>
+              <h3 className="text-sm font-semibold text-dark-text-primary">Your projects</h3>
               {!isCreatingTeam && (
                 <Button size="sm" variant="secondary" onClick={() => { resetMessages(); setIsCreatingTeam(true) }}>
-                  + New team
+                  + New project
                 </Button>
               )}
             </div>
 
             {isCreatingTeam && (
               <form onSubmit={handleCreateTeam} className="mb-3 flex gap-2 items-center">
-                <label htmlFor="new-team-name" className="sr-only">New team name</label>
+                <label htmlFor="new-team-name" className="sr-only">New project name</label>
                 <input
                   id="new-team-name"
                   type="text"
@@ -492,7 +492,7 @@ export default function TeamsPanel() {
                       </div>
                     )}
                     <p className="text-xs text-dark-text-tertiary mt-0.5">
-                      {selectedTeam.member_count} {selectedTeam.member_count === 1 ? 'member' : 'members'} · {selectedTeam.project_count} {selectedTeam.project_count === 1 ? 'project' : 'projects'}
+                      {selectedTeam.member_count} {selectedTeam.member_count === 1 ? 'member' : 'members'} · {selectedTeam.project_count} {selectedTeam.project_count === 1 ? 'subproject' : 'subprojects'}
                     </p>
                   </div>
                   <div className="flex gap-2">
@@ -649,9 +649,9 @@ export default function TeamsPanel() {
           <div className="mt-6 bg-green-500/10 border border-green-500/30 rounded-lg p-4 text-sm text-dark-text-secondary">
             <p className="font-medium mb-1 text-dark-text-primary">How access works</p>
             <ol className="list-decimal list-inside space-y-1">
-              <li>Create a team for each company or client you work with, and add its people.</li>
+              <li>Create a project for each company or client and add its members.</li>
               <li>Members only see people in the teams they belong to, never your other teams.</li>
-              <li>Being on a team gives no project access by itself: invite people from a project's Settings → Members, and they accept.</li>
+              <li>Every active project member can read shared memory across all subprojects.</li>
             </ol>
           </div>
         </div>
