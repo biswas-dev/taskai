@@ -25,6 +25,22 @@ type projectHub struct {
 	LastSeen int64  `json:"last_seen"`
 }
 
+type hubCheckin struct {
+	Alias string `json:"alias"`
+	Name  string `json:"name"`
+}
+
+func readHubCheckin(w http.ResponseWriter, r *http.Request) (hubCheckin, bool) {
+	var input hubCheckin
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024))
+	dec.DisallowUnknownFields()
+	if dec.Decode(&input) != nil || dec.Decode(new(any)) != io.EOF || !hubAlias.MatchString(input.Alias) || !validHubName.MatchString(input.Name) || strings.TrimSpace(input.Name) == "" {
+		respondError(w, 400, "invalid Hub alias", "invalid_input")
+		return input, false
+	}
+	return input, true
+}
+
 // A link to a private project must not silently follow a change to team-wide access.
 func (s *Server) HandleProjectHubs(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
@@ -56,14 +72,8 @@ func (s *Server) HandleProjectHubs(w http.ResponseWriter, r *http.Request) {
 	now := time.Now().Unix()
 	cutoff := now - 300
 	if r.Method == http.MethodPut {
-		var input struct {
-			Alias string `json:"alias"`
-			Name  string `json:"name"`
-		}
-		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024))
-		dec.DisallowUnknownFields()
-		if dec.Decode(&input) != nil || dec.Decode(new(any)) != io.EOF || !hubAlias.MatchString(input.Alias) || !validHubName.MatchString(input.Name) || strings.TrimSpace(input.Name) == "" {
-			respondError(w, 400, "invalid Hub alias", "invalid_input")
+		input, valid := readHubCheckin(w, r)
+		if !valid {
 			return
 		}
 		tx, err := s.db.BeginTx(ctx, nil)
@@ -148,12 +158,18 @@ func (s *Server) HandleMyHubs(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	now := time.Now().Unix()
-	rows, err := s.db.QueryContext(r.Context(), `SELECT h.hub_name,p.id,p.name,h.last_seen
+	if r.Method == http.MethodPut {
+		s.checkInAccountHub(w, r, uid, now)
+		return
+	}
+	rows, err := s.db.QueryContext(r.Context(), `SELECT hub_name,0,'',last_seen FROM account_hubs WHERE user_id=$1 AND last_seen>=$2
+ UNION ALL
+ SELECT h.hub_name,p.id,p.name,h.last_seen
  FROM project_members m JOIN project_hubs h ON h.member_id=m.id JOIN projects p ON p.id=m.project_id
  WHERE m.user_id=$1 AND h.last_seen>=$2
  AND h.audience=(CASE WHEN p.shared_with_team THEN p.team_id ELSE 0 END)
  AND (NOT p.shared_with_team OR EXISTS (SELECT 1 FROM team_members tm WHERE tm.team_id=p.team_id AND tm.user_id=m.user_id AND tm.status='active'))
- ORDER BY h.last_seen DESC,h.hub_name,p.id`, uid, now-hubHistorySeconds)
+ ORDER BY 4 DESC,1,2`, uid, now-hubHistorySeconds)
 	failure := func() { respondError(w, 500, "Hub directory unavailable", "internal_error") }
 	if err != nil {
 		failure()
@@ -182,4 +198,58 @@ func (s *Server) HandleMyHubs(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	respondJSON(w, 200, out)
+}
+
+func (s *Server) checkInAccountHub(w http.ResponseWriter, r *http.Request, uid, now int64) {
+	input, valid := readHubCheckin(w, r)
+	if !valid {
+		return
+	}
+	ctx := r.Context()
+	fail := func() { respondError(w, 500, "Hub directory unavailable", "internal_error") }
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		fail()
+		return
+	}
+	defer tx.Rollback() //nolint:errcheck
+	if s.db.Driver != "sqlite" {
+		var owner int64
+		if err := tx.QueryRowContext(ctx, "SELECT id FROM users WHERE id=$1 FOR UPDATE", uid).Scan(&owner); err != nil {
+			fail()
+			return
+		}
+	}
+	if _, err = tx.ExecContext(ctx, `DELETE FROM account_hubs WHERE last_seen<$1`, now-hubHistorySeconds); err != nil {
+		fail()
+		return
+	}
+	if _, err = tx.ExecContext(ctx, `DELETE FROM account_hubs WHERE user_id=$1
+ AND NOT EXISTS (SELECT 1 FROM account_hubs WHERE user_id=$1 AND alias=$2)
+ AND (SELECT count(*) FROM account_hubs WHERE user_id=$1)>=64
+ AND alias=(SELECT alias FROM account_hubs WHERE user_id=$1 AND last_seen<$3 ORDER BY last_seen LIMIT 1)`, uid, input.Alias, now-300); err != nil {
+		fail()
+		return
+	}
+	result, err := tx.ExecContext(ctx, `INSERT INTO account_hubs(user_id,alias,hub_name,last_seen)
+ SELECT $1,$2,$3,$4 WHERE (SELECT count(*) FROM account_hubs WHERE user_id=$1 AND alias<>$2)<64
+ ON CONFLICT(user_id,alias) DO UPDATE SET last_seen=excluded.last_seen,hub_name=excluded.hub_name`, uid, input.Alias, input.Name, now)
+	if err != nil {
+		fail()
+		return
+	}
+	n, err := result.RowsAffected()
+	if err != nil {
+		fail()
+		return
+	}
+	if n == 0 {
+		respondError(w, 429, "Hub limit reached", "rate_limited")
+		return
+	}
+	if tx.Commit() != nil {
+		fail()
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
