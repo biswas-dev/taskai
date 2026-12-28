@@ -1029,7 +1029,7 @@ class ApiClient {
       if (!response.ok) {
         // Handle API errors
         const error = data as ApiError
-        throw new Error(error.error || `HTTP ${response.status}`)
+        throw Object.assign(new Error(error.error || `HTTP ${response.status}`), { status: response.status })
       }
 
       return data as T
@@ -1113,6 +1113,19 @@ class ApiClient {
   getMyHubs() {
     type Rows = operations['listMyHubs']['responses'][200]['content']['application/json']
     return this.request<Rows>('/api/me/hubs')
+  }
+
+  withdrawProjectMemory(id: number, memory: number) {
+    return this.request<void>(`/api/teams/${id}/hub-memories/${memory}`, { method: 'DELETE' })
+  }
+
+  getProjectMemories(id: number, before?: number) {
+    type Page = operations['listProjectMemories']['responses'][200]['content']['application/json']
+    return this.request<Page>(`/api/teams/${id}/hub-memories${before ? '?before=' + before : ''}`)
+  }
+
+  shareProjectMemory(id: number, copy: operations['shareProjectMemory']['requestBody']['content']['application/json']) {
+    return this.request<void>(`/api/teams/${id}/hub-memories`, { method: 'POST', body: JSON.stringify(copy) })
   }
 
   getProjectHubs(id: number, teamId: number) {

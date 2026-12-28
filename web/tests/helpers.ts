@@ -79,8 +79,8 @@ export async function logoutUser(page: Page) {
  * Create a project via UI
  */
 export async function createProjectUI(page: Page, name: string, description?: string) {
-  // Click "New Project" button in sidebar
-  await page.click('button:has-text("New Project")');
+  // Click "New subproject" button in sidebar
+  await page.click('button:has-text("New subproject")');
 
   // Wait for modal
   await page.waitForSelector('input[name="name"]', { timeout: 5000 });
@@ -92,7 +92,7 @@ export async function createProjectUI(page: Page, name: string, description?: st
   }
 
   // Submit
-  await page.click('button[type="submit"]:has-text("Create Project")');
+  await page.click('button[type="submit"]:has-text("Create subproject")');
 
   // Wait for modal to close
   await page.waitForSelector('input[name="name"]', { state: 'hidden', timeout: 5000 });

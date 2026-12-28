@@ -1,7 +1,9 @@
+import ProjectMemories from './ProjectMemories'
+import ConnectHub from './ConnectHub'
 import { useEffect, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import Icon from '../components/BrainHubIcons'
-import { api, type Project } from '../lib/api'
+import { api, type Project, type TeamSummary } from '../lib/api'
 import { useAuth } from '../state/AuthContext'
 import ProjectHubs from './ProjectHubs'
 import HubSettings from './HubSettings'
@@ -27,6 +29,7 @@ export default function HubPortal() {
   const { user, logout } = useAuth()
   const [params, setParams] = useSearchParams()
   const project = params.get('project')
+  const location = useLocation()
   const settings = useRef<HTMLDialogElement>(null)
   const [prefs, setPrefs] = useState(readPreferences)
   const [saved, setSaved] = useState(true)
@@ -46,7 +49,7 @@ export default function HubPortal() {
             Brain Hub
           </Link>
           <nav className="order-last flex w-full rounded-xl bg-dark-bg-base p-1 sm:order-none sm:mr-auto sm:w-auto" aria-label="Directory">
-            {['My Hubs', 'Team sharing'].map((label, index) => {
+            {['My Hubs', 'Project memory'].map((label, index) => {
               const active = index === Number(project !== null)
               return <button key={label} aria-current={active ? 'page' : undefined}
                 className={button + ' flex-1 whitespace-nowrap ' + (active ? 'bg-dark-bg-tertiary font-medium shadow-sm' : 'text-dark-text-tertiary')}
@@ -63,7 +66,7 @@ export default function HubPortal() {
         <p className="truncate text-sm text-dark-text-tertiary">{user?.email}</p>
         {project === null
           ? <Directory prefs={prefs} />
-          : <Projects selected={Number(project)} choose={id => setParams({ project: String(id) })} />}
+          : <Projects key={location.key} initial={location.state?.parent} selected={Number(project || location.state?.child)} />}
       </main>
       <HubSettings dialog={settings} prefs={prefs} change={change} reset={() => change({ ...defaults, layout: prefs.layout })} saved={saved} />
     </div>
@@ -133,11 +136,12 @@ function Directory({ prefs }: { prefs: Preferences }) {
     <div className="mb-6 mt-2 flex flex-wrap items-center gap-3">
       <h1 className="text-3xl font-semibold tracking-tight">My Hubs</h1>
       {rows && <span className="rounded-full bg-[var(--bh-server-soft)] px-3 py-1 text-xs font-medium text-[var(--bh-server)]">{online.length} of {hubs.length} online</span>}
-      <button className={button + ' ml-auto border border-dark-border-medium'} disabled={busy} onClick={() => setRetry(n => n + 1)}>
+      <ConnectHub />
+      <button className={button + ' border border-dark-border-medium'} disabled={busy} onClick={() => setRetry(n => n + 1)}>
         <Icon name="refresh" className={'h-4 w-4 ' + (busy ? 'motion-safe:animate-spin' : '')} />Refresh
       </button>
     </div>
-    <p className="mb-5 text-sm text-dark-text-secondary">Personal memory syncs between your paired Hubs. No project required.</p>
+    <p className="mb-5 text-sm text-dark-text-secondary">Your paired Hubs sync private memories. Only mapped categories contribute to a project.</p>
     {rows && stale && <p role="alert">Connection lost. These are the last known results.</p>}
     {rows && updated && <p className="mb-3 text-xs text-dark-text-tertiary">Status as of {prefs.time === 'UTC' ? updated.toUTCString() : updated.toLocaleString()}</p>}
     {rows === undefined ? <p role="status">Loading Hubs…</p> : rows === null ? <p role="alert">Could not load your Hubs. Select Refresh to retry.</p> :
@@ -158,7 +162,7 @@ function Directory({ prefs }: { prefs: Preferences }) {
             </div>
             <p className="text-xs text-dark-text-tertiary">Last check-in · <time dateTime={seen.toISOString()}>{prefs.time === 'UTC' ? seen.toUTCString() : seen.toLocaleString()}</time></p>
             <div className="flex flex-wrap gap-2">
-              {items.filter(item => item.project_id > 0).map(item => <Link key={item.project_id} to={'?project=' + item.project_id} className="flex min-w-0 items-center gap-2 rounded-lg bg-dark-bg-tertiary px-3 py-2 text-sm hover:underline">
+              {items.filter(item => item.project_id > 0).map(item => <Link key={item.project_id} to={`?project=&subproject=${encodeURIComponent(item.project)}`} state={{ child: item.project_id }} className="flex min-w-0 items-center gap-2 rounded-lg bg-dark-bg-tertiary px-3 py-2 text-sm hover:underline">
                 <span className="truncate">{item.project}</span>
                 {!item.online && active && <span className="shrink-0 text-dark-text-tertiary">· Offline</span>}<span aria-hidden="true">→</span>
               </Link>)}
@@ -166,7 +170,7 @@ function Directory({ prefs }: { prefs: Preferences }) {
           </article>
         })}
         {!visible.length && <p className="col-span-full rounded-xl border border-dark-border-medium p-6">
-          {hubs.length ? 'All Hubs are offline. Show offline Hubs in Settings.' : 'To connect a Hub, open Settings → Shared memory on that machine. Use a key from this TaskAI account.'}
+          {hubs.length ? 'All Hubs are offline. Show offline Hubs in Settings.' : 'Use Hub locally without an account, or select Connect a Hub to sync.'}
         </p>}
       </div>}
     <footer className="mt-6 flex flex-wrap items-center justify-between gap-3 text-sm text-dark-text-tertiary">
@@ -176,28 +180,50 @@ function Directory({ prefs }: { prefs: Preferences }) {
   </>
 }
 
-function Projects({ selected, choose }: { selected: number; choose: (id: number) => void }) {
-  const [projects, setProjects] = useState<Project[] | null>()
+function Projects({ selected, initial }: { selected: number, initial?: number }) {
+  const [params] = useSearchParams()
+  const [data, setData] = useState<{ parents: TeamSummary[], children: Project[] } | null>()
   const [retry, setRetry] = useState(0)
+  const [chosen, setChosen] = useState<number>()
+  const [child, setChild] = useState(selected)
   useEffect(() => {
     let active = true
-    api.getProjects().then(rows => { if (active) setProjects(rows ?? []) })
-      .catch(() => { if (active) setProjects(null) })
+    Promise.all([api.listTeams(), api.getProjects()]).then(([parents, children]) => {
+      if (active) setData({ parents: parents ?? [], children: children ?? [] })
+    }).catch(() => { if (active) setData(null) })
     return () => { active = false }
   }, [retry])
-  const project = projects?.find(p => p.id === selected)
-  if (projects === undefined) return <p role="status">Loading projects…</p>
-  if (projects === null) return <p role="alert">Could not load projects. <button className="text-primary-400" onClick={() => { setProjects(undefined); setRetry(n => n + 1) }}>Try again</button></p>
-  if (!projects.length) return <Link to="/app">Create a TaskAI project to share with a team</Link>
-  return <>
-    <h1 className="mb-5 mt-2 text-3xl font-semibold">Team sharing</h1>
-    <p className="mb-4 text-sm text-dark-text-secondary">Choose a project to see its members’ Hubs. Personal memory stays private.</p>
-    <label className="flex items-center gap-3">Project
-      <select className="min-w-0 rounded-lg border border-dark-border-medium bg-dark-bg-primary p-2" value={project?.id ?? ''} onChange={event => choose(Number(event.target.value))}>
-        {!project && <option value="">Choose a project</option>}
-        {projects.map(p => <option key={p.id} value={p.id}>{p.name} (#{p.id})</option>)}
+  if (data === undefined) return <p role="status">Loading projects…</p>
+  if (!data) return <p role="alert">Could not load projects. <button className="text-primary-400" onClick={() => { setData(undefined); setRetry(n => n + 1) }}>Try again</button></p>
+  if (!data.parents.length && !data.children.length) return <Link to="/app/settings">Create a TaskAI project to share with a team</Link>
+  const named = data.children.filter(p => p.name === params.get('subproject'))
+  const legacy = data.children.find(p => p.id === selected) ?? (named.length === 1 ? named[0] : undefined)
+  const linked = data.parents.filter(p => p.name === params.get('parent'))
+  const target = chosen ?? initial ?? legacy?.team_id ?? (linked.length === 1 ? linked[0].id : undefined)
+  const parent = data.parents.find(p => p.id === target) ?? (!target && !selected && !params.has('subproject') && !params.has('parent') ? data.parents[0] : undefined)
+  const children = data.children.filter(p => parent && p.team_id === parent.id)
+  const guests = data.children.filter(p => !data.parents.some(t => t.id === p.team_id))
+  const current = data.children.find(p => p.id === (child || (chosen === undefined ? legacy?.id : undefined)))
+  return <div className="mt-2 space-y-5">
+    <h1 className="text-3xl font-semibold">Project memory</h1>
+    {!!data.parents.length && <label className="flex items-center gap-3">Project
+      <select aria-label="Project" className="min-w-0 rounded-lg border border-dark-border-medium bg-dark-bg-primary p-2" value={parent?.id ?? ''} onChange={event => { setChosen(Number(event.target.value)); setChild(0) }}>
+        {!parent && <option value="">Choose a project</option>}
+        {data.parents.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
       </select>
-    </label>
-    {project && <ProjectHubs key={project.id} project={project} />}
-  </>
+    </label>}
+    {parent && <>
+      <p className="text-sm text-dark-text-secondary">Everyone in {parent.name} shares one memory across its subprojects. Unmapped categories stay private.</p>
+      <ProjectMemories key={parent.id} id={parent.id} name={parent.name} retry={0} />
+      {!!children.length && <section className="space-y-2">
+        <h2 className="font-semibold">Subprojects</h2>
+        <div className="flex flex-wrap gap-2">{children.map(p => <button key={p.id} aria-pressed={current === p} className={button + ' border border-dark-border-medium aria-pressed:bg-dark-bg-tertiary'} onClick={() => setChild(p.id ?? 0)}>{p.name}</button>)}</div>
+
+      </section>}
+    </>}
+    {!!guests.length && <section><h2>Guest subprojects</h2>
+      {guests.map(p => <button className={button} key={p.id} onClick={() => { setChosen(-1); setChild(p.id ?? 0) }}>{p.name}</button>)}
+    </section>}
+    {current && <ProjectHubs key={current.id} project={current} showMemory={false} />}
+  </div>
 }

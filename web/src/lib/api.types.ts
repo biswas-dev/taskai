@@ -314,6 +314,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{teamId}/hub-memories/{memoryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: number;
+                memoryId: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Withdraw a shared memory as its author or project owner */
+        delete: operations["withdrawProjectMemory"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{teamId}/hub-memories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: number;
+            };
+            cookie?: never;
+        };
+        /** Count active project members and list up to 25 visible memories */
+        get: operations["listProjectMemories"];
+        put?: never;
+        /** Share a copy with all active project members */
+        post: operations["shareProjectMemory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{projectId}/hubs": {
         parameters: {
             query: {
@@ -3499,6 +3539,128 @@ export interface operations {
             };
             /** @description Hub limit reached */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    withdrawProjectMemory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: number;
+                memoryId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Copy withdrawn */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Shared memory unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listProjectMemories: {
+        parameters: {
+            query?: {
+                before?: number;
+            };
+            header?: never;
+            path: {
+                teamId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Memories shared in this project */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        members: number;
+                        memories: {
+                            /** Format: int64 */
+                            id: number;
+                            title: string;
+                            body: string;
+                            author: string;
+                            mine: boolean;
+                            can_remove: boolean;
+                            /** Format: int64 */
+                            sent: number;
+                        }[];
+                    };
+                };
+            };
+            /** @description Active project membership required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    shareProjectMemory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Immutable lesson ID per author and project. Reuse only for retries or withdrawal. The first copy wins. */
+                    origin?: string;
+                    /**
+                     * Format: int64
+                     * @description Unix seconds or zero for no expiry
+                     */
+                    expires?: number;
+                    /** @description Up to 512 UTF-8 bytes */
+                    title: string;
+                    /** @description Up to 16384 UTF-8 bytes */
+                    body: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Copy shared */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid memory */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Active project membership required */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -17,7 +17,7 @@ describe('Company page', () => {
       projects: [{ id: 12, name: 'Engineering' }, { id: 31, name: 'General' }],
     })
     render(<MemoryRouter><Company /></MemoryRouter>)
-    expect(await screen.findByText(/All AIAgentLens members are members of all AIAgentLens projects/)).toBeInTheDocument()
+    expect(await screen.findByText(/All .* project members can access its shared subprojects/)).toBeInTheDocument()
     expect(screen.getByText('Not signed in yet')).toBeInTheDocument()
     expect(screen.getByText('Members (2)')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Engineering' })).toHaveAttribute('href', '/app/projects/12')
