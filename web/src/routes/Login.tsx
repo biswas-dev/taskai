@@ -94,7 +94,7 @@ export default function Login({ hubHost = false }: { hubHost?: boolean }) {
               Sign in to {hubLogin ? 'Brain Hub' : 'TaskAI'}
             </h2>
             <p className="mt-2 text-xs text-dark-text-tertiary">
-              {hubLogin ? 'Use your TaskAI account' : 'Welcome back'}
+              {hubLogin ? 'Use your TaskAI account for sync. You can use the installed Hub without an account.' : 'Welcome back'}
             </p>
           </div>
         </CardHeader>

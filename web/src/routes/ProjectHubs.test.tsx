@@ -5,14 +5,14 @@ import { api } from '../lib/api'
 import HubMailbox from './HubMailbox'
 import ProjectHubs from './ProjectHubs'
 
-vi.mock('../lib/api', () => ({ api: { getProjectHubs: vi.fn(), getHubActivity: vi.fn().mockResolvedValue([]), postHubActivity: vi.fn() } }))
+vi.mock('../lib/api', () => ({ api: { createAPIKey: vi.fn(), shareProjectMemory: vi.fn(), getProjectMemories: vi.fn().mockResolvedValue({members:2,memories:[]}), getProjectHubs: vi.fn(), getHubActivity: vi.fn().mockResolvedValue([]), postHubActivity: vi.fn() } }))
 
 describe('Project Hubs', () => {
   it('uses the linked team and clears the list when access fails', async () => {
     vi.mocked(api.getProjectHubs).mockResolvedValueOnce([{ member: 'Sam', name: 'Mini', last_seen: 100 }]).mockRejectedValueOnce(new Error())
     render(<MemoryRouter><ProjectHubs project={{ id: 7, name: "Lessons", team_name: "North", team_id: 8, shared_with_team: true }} /></MemoryRouter>)
-    expect(screen.getByText('Lessons (#7)')).toBeInTheDocument()
-    expect(screen.getByText('Join a team category')).toBeInTheDocument()
+    expect(await screen.findByText('North')).toBeInTheDocument()
+    expect(await screen.findByText('Share a memory')).toBeInTheDocument()
     expect(await screen.findByText('Mini')).toBeInTheDocument()
     expect(api.getProjectHubs).toHaveBeenCalledWith(7, 8)
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
@@ -60,8 +60,32 @@ describe('Project Hubs', () => {
   it('requests the private audience for a private project', async () => {
     vi.mocked(api.getProjectHubs).mockResolvedValueOnce([])
     render(<MemoryRouter><ProjectHubs project={{ id: 7, team_id: 8, shared_with_team: false }} /></MemoryRouter>)
-    expect(await screen.findByText(/No Hubs checked in to this project/)).toBeInTheDocument()
+    expect(await screen.findByText(/No Hubs checked in to this subproject/)).toBeInTheDocument()
     expect(screen.queryByText('Save fix sharing')).toBeNull()
     expect(api.getProjectHubs).toHaveBeenCalledWith(7, 0)
   })
+})
+
+it('shares only the entered copy with the selected project and clears it across projects', async () => {
+  vi.mocked(api.getProjectMemories).mockResolvedValueOnce({members:2,memories:[]})
+  vi.mocked(api.getProjectHubs).mockResolvedValue([])
+  const view = render(<MemoryRouter><ProjectHubs project={{id:7,team_id:17,team_name:'One',name:'One'}} /></MemoryRouter>)
+  fireEvent.click(await screen.findByText('Share a memory'))
+  fireEvent.change(screen.getByLabelText('Memory title'),{target:{value:'Title'}})
+  fireEvent.change(screen.getByLabelText('Memory text'),{target:{value:'Copy'}})
+  fireEvent.click(screen.getByText('Share in One'))
+  expect(api.shareProjectMemory).toHaveBeenCalledWith(17,{title:'Title',body:'Copy'})
+  await screen.findByText('Shared a copy in One.')
+  view.rerender(<MemoryRouter><ProjectHubs project={{id:8,team_id:18,team_name:'Two',name:'Two'}} /></MemoryRouter>)
+  expect(screen.queryByText('Shared a copy in One.')).toBeNull()
+  expect(await screen.findByText('Two')).toBeInTheDocument()
+})
+
+it('keeps subproject activity available when project memory is restricted', async () => {
+  vi.mocked(api.getProjectMemories).mockRejectedValueOnce(Object.assign(new Error('Restricted'), { status: 403 }))
+  vi.mocked(api.getProjectHubs).mockResolvedValueOnce([])
+  render(<MemoryRouter><ProjectHubs project={{ id: 7, name: 'Garden', team_id: 8 }} /></MemoryRouter>)
+  expect(await screen.findByText(/Only project members/)).toBeInTheDocument()
+  expect(screen.queryByText('Share a memory')).toBeNull()
+  expect(screen.getByText('Subproject activity and mailbox')).toBeInTheDocument()
 })

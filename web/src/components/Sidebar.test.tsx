@@ -95,9 +95,9 @@ describe('Sidebar', () => {
     render(<Sidebar {...defaultProps} />)
 
     await waitFor(() => {
-      expect(screen.getByText('No projects yet')).toBeInTheDocument()
+      expect(screen.getByText('No subprojects yet')).toBeInTheDocument()
     })
-    expect(screen.getByText('Create your first project')).toBeInTheDocument()
+    expect(screen.getByText('Create your first subproject')).toBeInTheDocument()
   })
 
   it('shows error when API fails', async () => {
@@ -110,17 +110,17 @@ describe('Sidebar', () => {
     })
   })
 
-  it('calls onCreateProject when "New Project" button clicked', async () => {
+  it('calls onCreateProject when "New subproject" button clicked', async () => {
     const user = userEvent.setup()
     mockedGetProjects.mockResolvedValue([])
 
     render(<Sidebar {...defaultProps} />)
 
     await waitFor(() => {
-      expect(screen.getByText('New Project')).toBeInTheDocument()
+      expect(screen.getByText('New subproject')).toBeInTheDocument()
     })
 
-    await user.click(screen.getByText('New Project'))
+    await user.click(screen.getByText('New subproject'))
 
     expect(defaultProps.onCreateProject).toHaveBeenCalledOnce()
   })
@@ -173,11 +173,11 @@ describe('Sidebar', () => {
     mockedGetProjects.mockResolvedValue([])
     const { unmount } = render(<Sidebar {...defaultProps} />)
     await waitFor(() => expect(screen.getByText('Sprints')).toBeInTheDocument())
-    expect(screen.queryByRole('button', { name: 'Company' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Project team' })).not.toBeInTheDocument()
     unmount()
     vi.mocked(api.getCompany).mockResolvedValueOnce({ name: 'AIAgentLens', domain: 'aiagentlens.com', members: [], projects: [] })
     render(<Sidebar {...defaultProps} />)
-    expect(await screen.findByRole('button', { name: 'Company' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Project team' })).toBeInTheDocument()
   })
 
   it('offers Memories in the main navigation, even before a project is chosen', async () => {

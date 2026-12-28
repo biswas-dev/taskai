@@ -12,12 +12,13 @@ interface SidebarProps {
   onTogglePin?: () => void
 }
 
-// A team is the company; its projects (Engineering, Sales, ...) are listed under it in API order.
-function groupByCompany(projects: Project[]): [string, Project[]][] {
-  const groups = new Map<string, Project[]>()
+function groupByProject(projects: Project[]) {
+  const groups = new Map<number | string, Project[]>()
   for (const p of projects) {
-    const company = p.team_name || 'Projects'
-    groups.set(company, [...(groups.get(company) ?? []), p])
+    const key = p.team_id || p.team_name || 'Projects'
+    const children = groups.get(key)
+    if (children) children.push(p)
+    else groups.set(key, [p])
   }
   return [...groups]
 }
@@ -119,7 +120,7 @@ export default function Sidebar({ onCreateProject, onLogout, isOpen, onClose, is
 
   const navItems = [
     ...(companyName ? [{
-      label: 'Company',
+      label: 'Project team',
       path: '/app/company' as string | null,
       icon: (
         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -225,7 +226,7 @@ export default function Sidebar({ onCreateProject, onLogout, isOpen, onClose, is
         </div>
       </div>
 
-      {/* New Project Button */}
+      {/* New subproject Button */}
       <div className="p-4 border-b border-dark-border-subtle">
         <button
           onClick={onCreateProject}
@@ -234,7 +235,7 @@ export default function Sidebar({ onCreateProject, onLogout, isOpen, onClose, is
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
           </svg>
-          New Project
+          New subproject
         </button>
       </div>
 
@@ -302,18 +303,20 @@ export default function Sidebar({ onCreateProject, onLogout, isOpen, onClose, is
                 d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
               />
             </svg>
-            <p className="mt-2 text-xs text-dark-text-tertiary">No projects yet</p>
+            <p className="mt-2 text-xs text-dark-text-tertiary">No subprojects yet</p>
             <p className="text-xs text-dark-text-quaternary mt-1">
-              Create your first project
+              Create your first subproject
             </p>
           </div>
         )}
 
         {!loading && (
           <div className="space-y-4">
-            {groupByCompany(projects).map(([company, companyProjects]) => (
-              <section key={company} aria-label={company} className="space-y-0.5">
-                <h2 className="text-[10px] uppercase tracking-wider text-dark-text-quaternary mb-2 px-3 font-medium truncate">{company}</h2>
+            {groupByProject(projects).map(([parent, companyProjects]) => (
+              <section key={parent} aria-label={companyProjects[0].team_name || 'Projects'} className="space-y-0.5">
+                <h2 className="text-[10px] uppercase tracking-wider text-dark-text-quaternary mb-2 px-3 font-medium truncate">
+                  {typeof parent === 'number' ? <button className="hover:underline" title="Open project memory" onClick={() => navigate('/hub?project=&parent=' + encodeURIComponent(companyProjects[0].team_name || ''), { state: { parent } })}>{companyProjects[0].team_name || 'Project'}</button> : parent}
+                </h2>
                 {companyProjects.map((project) => {
                   const isSelected = selectedProjectId === String(project.id)
                   return (

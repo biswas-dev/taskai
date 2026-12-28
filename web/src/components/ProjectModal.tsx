@@ -50,7 +50,7 @@ export default function ProjectModal({
     setError(null)
 
     if (!name.trim()) {
-      setError('Project name is required')
+      setError('Subproject name is required')
       return
     }
 
@@ -100,7 +100,7 @@ export default function ProjectModal({
           {/* Header */}
           <div className="flex items-center justify-between p-6 border-b border-dark-border-subtle">
             <h3 className="text-xl font-semibold text-dark-text-primary">
-              Create New Project
+              New subproject
             </h3>
             <button
               onClick={handleClose}
@@ -140,11 +140,11 @@ export default function ProjectModal({
                 id="project-name"
                 name="name"
                 type="text"
-                label="Project Name"
+                label="Subproject name"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="My Awesome Project"
+                placeholder="Engineering"
                 disabled={loading}
                 autoFocus
               />
@@ -163,7 +163,7 @@ export default function ProjectModal({
                   rows={3}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="What is this project about?"
+                  placeholder="What is this subproject about?"
                   disabled={loading}
                   className="w-full px-3 py-2 border border-dark-border-subtle bg-dark-bg-primary text-dark-text-primary placeholder-dark-text-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed resize-none"
                 />
@@ -172,7 +172,7 @@ export default function ProjectModal({
               {teams.length > 1 && (
                 <div className="w-full">
                   <label htmlFor="project-team" className="block text-sm font-medium text-dark-text-primary mb-1">
-                    Company
+                    Parent project
                   </label>
                   <Select
                     id="project-team"
@@ -196,7 +196,7 @@ export default function ProjectModal({
                   disabled={loading}
                 />
                 <span>
-                  Everyone in {teamName ?? 'your company'} has access
+                  Everyone in {teamName ?? 'your project'} has access
                   <span className="block text-xs text-dark-text-tertiary">
                     Untick to keep it private and invite people one by one.
                   </span>
@@ -215,7 +215,7 @@ export default function ProjectModal({
                 Cancel
               </Button>
               <Button type="submit" variant="primary" loading={loading}>
-                Create Project
+                Create subproject
               </Button>
             </div>
           </form>

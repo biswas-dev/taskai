@@ -584,6 +584,82 @@ paths:
         "401":
           description: Authentication required
 
+  /api/teams/{teamId}/hub-memories/{memoryId}:
+    parameters:
+      - {name: teamId, in: path, required: true, schema: {type: integer, format: int64, minimum: 1}}
+      - {name: memoryId, in: path, required: true, schema: {type: integer, format: int64, minimum: 1}}
+    delete:
+      summary: Withdraw a shared memory as its author or project owner
+      operationId: withdrawProjectMemory
+      tags: [Projects]
+      security:
+        - BearerAuth: []
+        - ApiKeyAuth: []
+      responses:
+        "204": {description: Copy withdrawn}
+        "404": {description: Shared memory unavailable}
+  /api/teams/{teamId}/hub-memories:
+    parameters:
+      - {name: teamId, in: path, required: true, schema: {type: integer, format: int64, minimum: 1}}
+    get:
+      summary: Count active project members and list up to 25 visible memories
+      operationId: listProjectMemories
+      tags: [Projects]
+      security:
+        - BearerAuth: []
+        - ApiKeyAuth: []
+      parameters:
+        - in: query
+          name: before
+          schema: {type: integer, format: int64, minimum: 1}
+      responses:
+        "200":
+          description: Memories shared in this project
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [members, memories]
+                properties:
+                  members: {type: integer}
+                  memories:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, title, body, author, mine, can_remove, sent]
+                      properties:
+                        id: {type: integer, format: int64}
+                        title: {type: string}
+                        body: {type: string}
+                        author: {type: string}
+                        mine: {type: boolean}
+                        can_remove: {type: boolean}
+                        sent: {type: integer, format: int64}
+        "403": {description: Active project membership required}
+    post:
+      summary: Share a copy with all active project members
+      operationId: shareProjectMemory
+      tags: [Projects]
+      security:
+        - BearerAuth: []
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [title, body]
+              properties:
+                origin: {type: string, maxLength: 128, description: Immutable lesson ID per author and project. Reuse only for retries or withdrawal. The first copy wins.}
+                expires: {type: integer, format: int64, minimum: 0, description: Unix seconds or zero for no expiry}
+                title: {type: string, maxLength: 512, description: Up to 512 UTF-8 bytes}
+                body: {type: string, maxLength: 16384, description: Up to 16384 UTF-8 bytes}
+      responses:
+        "204": {description: Copy shared}
+        "400": {description: Invalid memory}
+        "403": {description: Active project membership required}
   /api/projects/{projectId}/hubs:
     parameters:
       - $ref: "#/components/parameters/ProjectIdPath"

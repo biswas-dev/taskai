@@ -48,7 +48,7 @@ export default function BrainHub() {
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-2 rounded-full border border-dark-border-strong bg-dark-bg-primary px-3 py-1 text-sm font-medium">
-                    Brain Hub <span aria-hidden="true">·</span> add-on for TaskAI
+                    Brain Hub <span aria-hidden="true">·</span> TaskAI optional
                   </span>
                   {release && (
                     <span className="inline-flex items-center gap-2 rounded-full border border-dark-border-strong bg-dark-bg-primary px-3 py-1 text-sm font-medium text-dark-text-secondary">
@@ -70,7 +70,7 @@ export default function BrainHub() {
                   <a href="https://hub.taskai.cc/" className="inline-flex min-h-[44px] items-center rounded-lg bg-primary-600 px-5 font-semibold text-white hover:bg-primary-500">
                     Open Brain Hub
                   </a>
-                  <span className="text-sm text-dark-text-secondary">Sign in with your TaskAI account</span>
+                  <span className="text-sm text-dark-text-secondary">Use Hub locally without an account. Sign in for sync.</span>
                 </div>
                 <ul aria-label="Agents it runs" className="mt-5 flex flex-wrap gap-2">
                   {AGENTS.map(a => (
