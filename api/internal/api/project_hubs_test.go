@@ -151,3 +151,54 @@ func TestMyHubs(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestAccountHubsWithoutProjects(t *testing.T) {
+	s := NewTestServer(t)
+	defer s.Close()
+	a := s.CreateTestUser(t, "a@example.org", "password")
+	b := s.CreateTestUser(t, "b@example.org", "password")
+	call := func(owner int64, method string, body any, status int) string {
+		t.Helper()
+		w, r := makeAuthRequest(t, method, "/me/hubs", body, owner, nil)
+		s.HandleMyHubs(w, r)
+		if w.Code != status {
+			t.Fatalf("got %d instead of %d: %s", w.Code, status, w.Body.String())
+		}
+		return strings.TrimSpace(w.Body.String())
+	}
+	call(a, "PUT", map[string]string{"name": "Private", "alias": "bad"}, 400)
+	for i := 0; i < 64; i++ {
+		call(a, "PUT", map[string]string{"name": "Private", "alias": fmt.Sprintf("%012x", i)}, 204)
+	}
+	call(a, "PUT", map[string]string{"name": "Rename", "alias": "000000000001"}, 204)
+	call(a, "PUT", map[string]string{"name": "Limit", "alias": "abcdef123456"}, 429)
+	if got := call(a, "GET", nil, 200); strings.Count(got, `"project_id":0`) != 64 || !strings.Contains(got, "Rename") || strings.Contains(got, "alias") {
+		t.Fatal(got)
+	}
+	if got := call(b, "GET", nil, 200); got != "[]" {
+		t.Fatal(got)
+	}
+	if _, err := s.DB.Exec("UPDATE account_hubs SET last_seen=last_seen-301 WHERE alias='000000000001'"); err != nil {
+		t.Fatal(err)
+	}
+	call(a, "PUT", map[string]string{"name": "New", "alias": "abcdef123456"}, 204)
+	if got := call(a, "GET", nil, 200); strings.Contains(got, "Rename") || !strings.Contains(got, "New") {
+		t.Fatal(got)
+	}
+	if _, err := s.DB.Exec("UPDATE account_hubs SET last_seen=0"); err != nil {
+		t.Fatal(err)
+	}
+	if got := call(a, "GET", nil, 200); got != "[]" {
+		t.Fatal(got)
+	}
+	call(a, "PUT", map[string]string{"name": "Private", "alias": "abcd12345678"}, 204)
+	if _, err := s.DB.Exec("UPDATE account_hubs SET last_seen=last_seen-600"); err != nil {
+		t.Fatal(err)
+	}
+	project := s.CreateTestProject(t, a, "Team")
+	w, r := makeAuthRequest(t, "PUT", "/hubs?team_id=0", map[string]string{"name": "Work", "alias": "123456789abc"}, a, map[string]string{"projectId": fmt.Sprint(project)})
+	s.HandleProjectHubs(w, r)
+	if got := call(a, "GET", nil, 200); w.Code != 204 || !strings.Contains(got, "Work") || strings.Index(got, "Private") <= strings.Index(got, "Work") {
+		t.Fatal(w.Code, got)
+	}
+}

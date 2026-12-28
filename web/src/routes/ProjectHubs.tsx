@@ -58,7 +58,7 @@ export default function ProjectHubs({ project }: { project: Project }) {
                 </tr>
               ))}</tbody>
             </table>
-          ) : <p role="status" className="p-4 text-dark-text-secondary">{rows === undefined ? 'Loading Hubs…' : rows === null ? 'Could not load Hubs. Check your project access and refresh.' : 'No recent check-ins.'}</p>}
+          ) : <p role="status" className="p-4 text-dark-text-secondary">{rows === undefined ? 'Loading Hubs…' : rows === null ? 'Could not load Hubs. Check your project access and refresh.' : 'No Hubs checked in to this project in the last five minutes. Find your private Hubs in My Hubs.'}</p>}
         </div>
         {id && team && rows ? <HubMailbox key={`${id}:${team}`} id={id} team={team} hubs={rows} /> : null}
         <details className="rounded-xl border border-dark-border-medium p-4">
