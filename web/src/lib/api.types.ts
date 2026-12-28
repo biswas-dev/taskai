@@ -303,9 +303,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List my Hub check-ins across current project memberships for 30 days */
+        /** List my private and project Hub check-ins for 30 days */
         get: operations["listMyHubs"];
-        put?: never;
+        /** Record a private Hub check-in without a project */
+        put: operations["checkInAccountHub"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3430,7 +3431,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Private Hub check-ins, newest first */
+            /** @description Account check-ins have project_id zero and an empty project name. Entries are newest first. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3452,6 +3453,52 @@ export interface operations {
             };
             /** @description Authentication required */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    checkInAccountHub: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    alias: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Hub recorded for this account only */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid Hub name or alias */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Hub limit reached */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

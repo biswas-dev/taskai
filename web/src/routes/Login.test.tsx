@@ -139,9 +139,41 @@ describe('Login', () => {
 
   it('offers the TaskAI account on the Hub host', () => {
     render(<Login hubHost />)
+    expect(screen.getByText('Sign in with Google')).toHaveAttribute('href', 'https://taskai.cc/login?next=/hub&provider=google')
+    expect(screen.getByText('Sign in with GitHub')).toHaveAttribute('href', 'https://taskai.cc/login?next=/hub&provider=github')
     expect(screen.getByText('Sign up')).toHaveAttribute('href', 'https://taskai.cc/signup?redirect=/hub')
     expect(screen.getByText('Sign in to Brain Hub')).toBeInTheDocument()
     expect(screen.getByText(/Use your TaskAI session/)).toHaveAttribute('href', 'https://taskai.cc/hub')
+  })
+
+  it.each([
+    ['google', '/hub', 'ready', '/api/auth/google'],
+    ['github', '/hub', 'ready', '/api/auth/github/login'],
+    ['github', '/hub', 'cancelled', ''],
+    ['github', '/hub', 'loading', ''],
+    ['github', '/hub', 'signed in', ''],
+    ['unknown', '/hub', 'ready', ''],
+    ['google', '/app', 'ready', ''],
+  ])('starts %s only for a signed-out Hub visit to %s (%s)', (provider, next, state, path) => {
+    const replace = vi.fn()
+    vi.stubGlobal('location', { replace, origin: 'https://taskai.cc' })
+    mockSearchParams.set('next', next)
+    mockSearchParams.set('provider', provider)
+    mockAuthState.loading = state === 'loading'
+    if (state === 'cancelled') mockSearchParams.set('error', state)
+    if (state === 'signed in') mockAuthState.user = { id: 1, email: 'a@example.org', is_admin: false, created_at: '' }
+    try {
+      render(<Login />)
+      if (path) expect(replace).toHaveBeenCalledWith(path)
+      else expect(replace).not.toHaveBeenCalled()
+      if (state === 'signed in') expect(mockNavigate).toHaveBeenCalledWith('/hub', { replace: true })
+      expect(takeHubReturn()).toBe(Boolean(path))
+    } finally {
+      vi.unstubAllGlobals()
+      mockSearchParams.delete('next')
+      mockSearchParams.delete('provider')
+      mockSearchParams.delete('error')
+    }
   })
 
   it.each(['Google', 'GitHub', 'AI Agent Lens'])('returns to the Hub after %s or signup', provider => {

@@ -60,7 +60,7 @@ describe('Project Hubs', () => {
   it('requests the private audience for a private project', async () => {
     vi.mocked(api.getProjectHubs).mockResolvedValueOnce([])
     render(<MemoryRouter><ProjectHubs project={{ id: 7, team_id: 8, shared_with_team: false }} /></MemoryRouter>)
-    expect(await screen.findByText('No recent check-ins.')).toBeInTheDocument()
+    expect(await screen.findByText(/No Hubs checked in to this project/)).toBeInTheDocument()
     expect(screen.queryByText('Save fix sharing')).toBeNull()
     expect(api.getProjectHubs).toHaveBeenCalledWith(7, 0)
   })

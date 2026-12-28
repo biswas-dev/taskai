@@ -21,13 +21,22 @@ export default function Login({ hubHost = false }: { hubHost?: boolean }) {
   const redirectTo = safeNext(searchParams.get('next')) || safeNext(searchParams.get('redirect')) || (hubHost ? '/' : retryHub ? '/hub' : '/app')
   const hubLogin = hubHost || isHubPath(redirectTo)
 
-  // Redirect if already logged in
+  const provider = searchParams.get('provider')
+  const start = !hubHost && redirectTo === '/hub' && !oauthError &&
+    (provider === 'google' ? '/api/auth/google' : provider === 'github' ? '/api/auth/github/login' : null)
+
+  // Start OAuth on the callback origin so the return marker stays in this tab.
   useEffect(() => {
     if (user) {
       setHubReturn(false)
       navigate(redirectTo, { replace: true })
+    } else if (!loading && start) {
+      setHubReturn(true)
+      window.location.replace(start)
     }
-  }, [user, navigate, redirectTo])
+  }, [user, navigate, redirectTo, loading, start])
+
+  if (start) return <p className="p-6" role="status">Opening TaskAI…</p>
 
   const handleBlur = (field: string) => {
     setTouched({ ...touched, [field]: true })
@@ -165,7 +174,7 @@ export default function Login({ hubHost = false }: { hubHost?: boolean }) {
             <a className="mt-6 block text-center text-sm text-primary-400" href="https://taskai.cc/hub">
               Use your TaskAI session or single sign-on
             </a>
-          ) : (
+          ) : null}
           <div className="mt-6">
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
@@ -177,17 +186,17 @@ export default function Login({ hubHost = false }: { hubHost?: boolean }) {
             </div>
 
             <div className="mt-4 flex flex-col gap-3">
-              <a
+              {!hubHost && <a
                 onClick={() => setHubReturn(hubLogin)}
                 href={`/api/auth/sso${hubLogin ? '?next=%2Fhub' : safeNext(searchParams.get('next')) ? `?next=${encodeURIComponent(redirectTo)}` : ''}`}
                 className="flex items-center justify-center gap-3 px-4 py-2.5 rounded-lg border border-primary-500/40 bg-dark-bg-primary hover:bg-dark-bg-tertiary transition-colors text-sm text-dark-text-secondary"
               >
                 Sign in with AI Agent Lens
-              </a>
+              </a>}
 
               <a
-                href="/api/auth/google"
-                onClick={() => setHubReturn(hubLogin)}
+                href={hubHost ? 'https://taskai.cc/login?next=/hub&provider=google' : '/api/auth/google'}
+                onClick={hubHost ? undefined : () => setHubReturn(hubLogin)}
                 className="flex items-center justify-center gap-3 px-4 py-2.5 rounded-lg border border-dark-border-subtle bg-dark-bg-primary hover:bg-dark-bg-tertiary transition-colors text-sm text-dark-text-secondary"
               >
                 <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
@@ -200,8 +209,8 @@ export default function Login({ hubHost = false }: { hubHost?: boolean }) {
               </a>
 
               <a
-                href="/api/auth/github/login"
-                onClick={() => setHubReturn(hubLogin)}
+                href={hubHost ? 'https://taskai.cc/login?next=/hub&provider=github' : '/api/auth/github/login'}
+                onClick={hubHost ? undefined : () => setHubReturn(hubLogin)}
                 className="flex items-center justify-center gap-3 px-4 py-2.5 rounded-lg border border-dark-border-subtle bg-dark-bg-primary hover:bg-dark-bg-tertiary transition-colors text-sm text-dark-text-secondary"
               >
                 <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
@@ -211,7 +220,6 @@ export default function Login({ hubHost = false }: { hubHost?: boolean }) {
               </a>
             </div>
           </div>
-          )}
         </CardBody>
       </Card>
     </div>
