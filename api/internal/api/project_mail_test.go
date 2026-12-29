@@ -44,11 +44,22 @@ func TestProjectMail(t *testing.T) {
 	}
 	reply := map[string]any{"body": "Cache checked", "reply_to": first.ID, "agent": "012345abcdef"}
 	call(b, y, "", reply, 404)
+	call(a, x, "", map[string]any{"body": "Own agent reply", "reply_to": first.ID, "agent": "012345abcdef"}, 201)
+	if n := call(a, x, "notice", nil, 200); !strings.Contains(n, "abcdef012345") {
+		t.Fatal("missing reply to another agent on the same account", n)
+	}
 	call(b, x, "", reply, 201)
 	if _, err := s.DB.Exec("UPDATE project_mail SET sent=1 WHERE id=$1", first.ID); err != nil {
 		t.Fatal(err)
 	}
 	call(a, x, "", map[string]string{"body": "trigger cleanup"}, 201)
+	var remaining int
+	if err := s.DB.QueryRow("SELECT count(*) FROM project_mail WHERE id=$1", first.ID).Scan(&remaining); err != nil || remaining != 0 {
+		t.Fatal("expired post remains", err)
+	}
+	if !strings.Contains(call(a, x, "inbox", nil, 200), "Cache checked") {
+		t.Fatal("missing reply after cleanup")
+	}
 	call(b, x, "", reply, 404)
 	if n := call(a, x, "notice", nil, 200); !strings.Contains(n, "abcdef012345") || strings.Contains(n, "body") || strings.Contains(n, "member") {
 		t.Fatal(n)
@@ -64,7 +75,7 @@ func TestProjectMail(t *testing.T) {
 	if strings.Contains(call(a, x, "team", nil, 200), "Cache checked") {
 		t.Fatal("inactive author")
 	}
-	for range 9 {
+	for range 8 {
 		call(a, x, "", map[string]string{"body": "test"}, 201)
 	}
 	call(a, x, "", map[string]string{"body": "test"}, 429)
