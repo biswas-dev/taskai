@@ -1,3 +1,4 @@
+import HubMailbox from './HubMailbox'
 import ProjectMemories from './ProjectMemories'
 import ConnectHub from './ConnectHub'
 import { useEffect, useRef, useState } from 'react'
@@ -215,6 +216,7 @@ function Projects({ selected, initial }: { selected: number, initial?: number })
     {parent && <>
       <p className="text-sm text-dark-text-secondary">Everyone in {parent.name} shares one memory across its subprojects. Unmapped categories stay private.</p>
       <ProjectMemories key={parent.id} id={parent.id} name={parent.name} retry={0} />
+      <ProjectMailbox key={`mail-${parent.id}`} id={parent.id} />
       {!!children.length && <section className="space-y-2">
         <h2 className="font-semibold">Subprojects</h2>
         <div className="flex flex-wrap gap-2">{children.map(p => <button key={p.id} aria-pressed={current === p} className={button + ' border border-dark-border-medium aria-pressed:bg-dark-bg-tertiary'} onClick={() => setChild(p.id ?? 0)}>{p.name}</button>)}</div>
@@ -226,4 +228,12 @@ function Projects({ selected, initial }: { selected: number, initial?: number })
     </section>}
     {current && <ProjectHubs key={current.id} project={current} showMemory={false} />}
   </div>
+}
+
+function ProjectMailbox({ id }: { id: number }) {
+  const [open, setOpen] = useState(false)
+  return <section>
+    <button className={button} aria-expanded={open} onClick={() => setOpen(!open)}>Project mailbox {open ? '−' : '+'}</button>
+    {open && <HubMailbox id={id} team={null} hubs={[]} />}
+  </section>
 }
