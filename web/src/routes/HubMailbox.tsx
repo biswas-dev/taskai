@@ -5,7 +5,7 @@ type Messages = Awaited<ReturnType<typeof api.getHubActivity>>
 type Hubs = Awaited<ReturnType<typeof api.getProjectHubs>>
 const views = { team: 'Team activity', inbox: 'Inbox', mine: 'My posts' } as const
 
-export default function HubMailbox({ id, team, hubs }: { id: number; team: number; hubs: Hubs }) {
+export default function HubMailbox({ id, team, hubs }: { id: number; team: number | null; hubs: Hubs }) {
   const [view, setView] = useState<keyof typeof views>('team')
   const [posts, setPosts] = useState<Messages | null>()
   const [retry, setRetry] = useState(0)
@@ -25,7 +25,11 @@ export default function HubMailbox({ id, team, hubs }: { id: number; team: numbe
       } catch {
         if (active) setPosts(null)
       }
-      if (active) timer = window.setTimeout(load, 60000)
+      if (active) timer = window.setTimeout(refresh, 60000)
+    }
+    function refresh() {
+      if (document.hidden) timer = window.setTimeout(refresh, 60000)
+      else void load()
     }
     void load()
     return () => { active = false; window.clearTimeout(timer) }
@@ -72,7 +76,7 @@ export default function HubMailbox({ id, team, hubs }: { id: number; team: numbe
       </div>
       <form onSubmit={send} className="space-y-2">
         {reply ? <div>Reply to #{reply.id} · {reply.member} {reply.agent} <button type="button" className="underline" disabled={sending} onClick={() => setReply(undefined)}>Cancel reply</button></div> :
-          <select aria-label="Address message to" disabled={sending} value={target} onChange={e => setTarget(e.target.value)} className="max-w-full rounded bg-dark-bg-tertiary p-2">
+          team !== null && <select aria-label="Address message to" disabled={sending} value={target} onChange={e => setTarget(e.target.value)} className="max-w-full rounded bg-dark-bg-tertiary p-2">
             <option value="">Whole team</option>
             {unavailable && <option disabled value={target}>Choose another Hub</option>}
             {hubs.map((hub, index) => <option key={index} value={hub.name} disabled={hubs.filter(h => h.name === hub.name).length > 1}>{hub.member} · {hub.name}</option>)}
