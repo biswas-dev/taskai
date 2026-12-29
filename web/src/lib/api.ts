@@ -1099,13 +1099,13 @@ class ApiClient {
     return this.request<Project[]>('/api/projects')
   }
 
-  getHubActivity(id: number, team: number, view: 'team' | 'mine' | 'inbox') {
+  getHubActivity(id: number, team: number | null, view: 'team' | 'mine' | 'inbox') {
     type Rows = operations['listHubActivity']['responses'][200]['content']['application/json']
-    return this.request<Rows>(`/api/projects/${id}/hub-activity?team_id=${team}&view=${view}`)
+    return this.request<Rows>(team === null ? `/api/teams/${id}/hub-mail?view=${view}` : `/api/projects/${id}/hub-activity?team_id=${team}&view=${view}`)
   }
 
-  postHubActivity(id: number, team: number, message: operations['postHubActivity']['requestBody']['content']['application/json']) {
-    return this.request<{ id: number }>(`/api/projects/${id}/hub-activity?team_id=${team}`, {
+  postHubActivity(id: number, team: number | null, message: operations['postHubActivity']['requestBody']['content']['application/json']) {
+    return this.request<{ id: number }>(team === null ? `/api/teams/${id}/hub-mail` : `/api/projects/${id}/hub-activity?team_id=${team}`, {
       method: 'POST', body: JSON.stringify(message),
     })
   }

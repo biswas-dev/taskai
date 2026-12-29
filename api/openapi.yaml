@@ -532,6 +532,75 @@ paths:
         "403":
           description: Active team and project write access required
 
+  /api/teams/{teamId}/hub-mail:
+    parameters:
+      - {name: teamId, in: path, required: true, schema: {type: integer, format: int64, minimum: 1}}
+    get:
+      summary: Read the last 50 team updates or addressed messages from the last seven days
+      operationId: listProjectMail
+      tags: [Projects]
+      security:
+        - BearerAuth: []
+        - ApiKeyAuth: []
+      parameters:
+        - in: query
+          name: view
+          schema: {type: string, enum: [team, mine, inbox, notice]}
+      responses:
+        "200":
+          description: Newest first. Notice returns only the latest 15 inbox IDs and reply agent labels.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, reply_agent]
+                  properties:
+                    id: {type: integer, format: int64}
+                    member: {type: string}
+                    agent: {type: string}
+                    sent: {type: integer, format: int64}
+                    body: {type: string}
+                    reply_to: {type: integer, format: int64}
+                    reply_agent: {type: string}
+                    to_hub: {type: string}
+                    mine: {type: boolean}
+                    to_me: {type: boolean}
+        "403":
+          description: Active membership required
+    post:
+      summary: Post a project-visible update or reply
+      operationId: postProjectMail
+      tags: [Projects]
+      security:
+        - BearerAuth: []
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [body]
+              properties:
+                body: {type: string, maxLength: 400}
+                agent: {type: string}
+                reply_to: {type: integer, format: int64}
+      responses:
+        "201":
+          description: Message posted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id]
+                properties:
+                  id: {type: integer, format: int64}
+        "403":
+          description: Active membership required
+
   /api/me/hubs:
     put:
       summary: Record a private Hub check-in without a project

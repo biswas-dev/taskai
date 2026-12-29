@@ -102,7 +102,7 @@ func addProjectMember(t *testing.T, ts *TestServer, projectID, userID, grantedBy
 }
 
 // makeAuthRequest creates a request with auth context and optional chi URL params
-func makeAuthRequest(t *testing.T, method, path string, body interface{}, userID int64, urlParams map[string]string) (*httptest.ResponseRecorder, *http.Request) {
+func makeAuthRequest(t testing.TB, method, path string, body interface{}, userID int64, urlParams map[string]string) (*httptest.ResponseRecorder, *http.Request) {
 	t.Helper()
 
 	rec, req := MakeRequest(t, method, path, body, nil)

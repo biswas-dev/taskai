@@ -296,6 +296,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{teamId}/hub-mail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: number;
+            };
+            cookie?: never;
+        };
+        /** Read the last 50 team updates or addressed messages from the last seven days */
+        get: operations["listProjectMail"];
+        put?: never;
+        /** Post a project-visible update or reply */
+        post: operations["postProjectMail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/hubs": {
         parameters: {
             query?: never;
@@ -3454,6 +3474,92 @@ export interface operations {
                 };
             };
             /** @description Active team and project write access required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listProjectMail: {
+        parameters: {
+            query?: {
+                view?: "team" | "mine" | "inbox" | "notice";
+            };
+            header?: never;
+            path: {
+                teamId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Newest first. Notice returns only the latest 15 inbox IDs and reply agent labels. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        id: number;
+                        member?: string;
+                        agent?: string;
+                        /** Format: int64 */
+                        sent?: number;
+                        body?: string;
+                        /** Format: int64 */
+                        reply_to?: number;
+                        reply_agent: string;
+                        to_hub?: string;
+                        mine?: boolean;
+                        to_me?: boolean;
+                    }[];
+                };
+            };
+            /** @description Active membership required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    postProjectMail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    body: string;
+                    agent?: string;
+                    /** Format: int64 */
+                    reply_to?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Message posted */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        id: number;
+                    };
+                };
+            };
+            /** @description Active membership required */
             403: {
                 headers: {
                     [name: string]: unknown;
