@@ -51,7 +51,8 @@ func (s *Server) HandleProjectMail(w http.ResponseWriter, r *http.Request) {
 	defer tx.Rollback()
 	query := "SELECT id,role FROM team_members WHERE team_id=$1 AND user_id=$2 AND status='active'"
 	if write && s.db.Driver != "sqlite" {
-		query += " FOR UPDATE"
+		// Serialize the sender's rate check without blocking a reply's foreign key check.
+		query += " FOR NO KEY UPDATE"
 	}
 	var member int64
 	var role string
@@ -113,7 +114,7 @@ func (s *Server) HandleProjectMail(w http.ResponseWriter, r *http.Request) {
 	case "mine":
 		filter = " AND p.sender=$3"
 	case "inbox", "notice":
-		filter = " AND p.sender<>$3 AND (p.recipient=$3 OR p.reply_to IS NULL)"
+		filter = " AND ((p.recipient=$3 AND (p.sender<>$3 OR (p.reply_agent<>'' AND p.agent<>p.reply_agent))) OR (p.sender<>$3 AND p.reply_to IS NULL))"
 	default:
 		http.Error(w, "unknown mailbox", 400)
 		return
