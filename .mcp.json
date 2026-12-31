@@ -9,10 +9,6 @@
         "X-Project-ID": "1"
       },
       "_comment": "X-Project-ID comes from .taskai.json project_ids — comma-separated for multi-project (e.g. '1,2')"
-    },
-    "cloudflare-dns": {
-      "command": "npx",
-      "args": ["mcp-remote", "https://dns-analytics.mcp.cloudflare.com/mcp"]
     }
   }
 }
