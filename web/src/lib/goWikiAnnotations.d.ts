@@ -16,6 +16,7 @@ interface GoWikiAnnotation {
   id: number
   start_offset: number
   end_offset: number
+  selected_text: string
   color: string
   resolved?: boolean
 }

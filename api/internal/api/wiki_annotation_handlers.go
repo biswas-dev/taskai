@@ -4,11 +4,15 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"html"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
+	"unicode/utf16"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/microcosm-cc/bluemonday"
 	"go.uber.org/zap"
 
 	"taskai/ent"
@@ -214,7 +218,8 @@ func (s *Server) HandleCreateWikiAnnotation(w http.ResponseWriter, r *http.Reque
 		respondError(w, http.StatusBadRequest, "selected_text is required", "invalid_input")
 		return
 	}
-	if req.StartOffset < 0 || req.EndOffset <= req.StartOffset {
+	findQuote := req.StartOffset == 0 && req.EndOffset == 0
+	if !findQuote && (req.StartOffset < 0 || req.EndOffset <= req.StartOffset) {
 		respondError(w, http.StatusBadRequest, "invalid offsets", "invalid_input")
 		return
 	}
@@ -224,6 +229,20 @@ func (s *Server) HandleCreateWikiAnnotation(w http.ResponseWriter, r *http.Reque
 	if !validAnnotationColors[req.Color] {
 		respondError(w, http.StatusBadRequest, "invalid color (yellow/blue/green/red)", "invalid_input")
 		return
+	}
+
+	if findQuote {
+		page, err := s.db.Client.WikiPage.Get(ctx, pageID)
+		if err != nil {
+			s.logger.Error("Failed to fetch wiki page for annotation", zap.Int64("page_id", pageID), zap.Error(err))
+			respondError(w, http.StatusInternalServerError, "failed to fetch wiki page", "internal_error")
+			return
+		}
+		req.StartOffset, req.EndOffset, req.SelectedText, err = locateWikiQuote(page.Content, req.SelectedText)
+		if err != nil {
+			respondError(w, http.StatusBadRequest, err.Error(), "invalid_input")
+			return
+		}
 	}
 
 	var annotationID int64
@@ -256,6 +275,37 @@ func (s *Server) HandleCreateWikiAnnotation(w http.ResponseWriter, r *http.Reque
 	}
 
 	respondJSON(w, http.StatusCreated, annotation)
+}
+
+// locateWikiQuote finds quote in the rendered text of a page and returns its
+// offsets and the text as rendered. The quote may be copied from the page or
+// from its markdown. Offsets count UTF-16 units, as the browser does. The
+// controls that the browser adds to drawings are not counted: annotations.js
+// moves a highlight to the nearest match of its text.
+func locateWikiQuote(content, quote string) (start, end int, text string, err error) {
+	page := wikiPlainText(content)
+	text = strings.TrimSpace(quote)
+	if !strings.Contains(page, text) {
+		text = strings.TrimSpace(wikiPlainText(quote))
+	}
+	if text == "" {
+		return 0, 0, "", errors.New("selected_text has no visible text")
+	}
+	at := strings.Index(page, text)
+	if at < 0 {
+		return 0, 0, "", errors.New("selected_text is not on the page: copy it exactly, from one paragraph, list item or table cell")
+	}
+	if at != strings.LastIndex(page, text) {
+		return 0, 0, "", errors.New("selected_text is on the page more than once: use a longer quote")
+	}
+	start = len(utf16.Encode([]rune(page[:at])))
+	return start, start + len(utf16.Encode([]rune(text))), text, nil
+}
+
+var stripTagsPolicy = bluemonday.StrictPolicy()
+
+func wikiPlainText(markdown string) string {
+	return html.UnescapeString(stripTagsPolicy.Sanitize(renderWikiHTML(markdown)))
 }
 
 // HandleDeleteWikiAnnotation deletes an annotation (author only).

@@ -320,6 +320,10 @@ func TestDrawingsAnnotationsAndPages(t *testing.T) {
 	if !strings.Contains(text(r), `"comments_count":2`) {
 		t.Fatalf("comment counts: %s", text(r))
 	}
+	call(t, h, key, "create_wiki_annotation", map[string]any{"page_id": "5", "selected_text": "a", "comment": "why?"})
+	if body := api.last("/api/wiki/pages/5/annotations").Body; body["selected_text"] != "a" || body["end_offset"] != nil {
+		t.Fatalf("annotation by quote: %v", body)
+	}
 	r = call(t, h, key, "move_wiki_page", map[string]any{"page_id": "9", "parent_id": nil, "position": 2})
 	if body := api.last("/api/wiki/pages/9").Body; body["parent_id"] != nil || body["position"] != float64(2) {
 		t.Fatalf("move to top level: %v", body)
