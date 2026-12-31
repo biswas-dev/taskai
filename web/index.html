@@ -11,7 +11,8 @@
   <body>
     <div id="root"></div>
     <!-- go-wiki annotation module: exposes window.GoWikiAnnotations -->
-    <script src="/annotations.js"></script>
+    <!-- Browsers keep this file for a year: raise v when it changes. -->
+    <script src="/annotations.js?v=2"></script>
     <!-- go-wiki mermaid init module: exposes window.GoWikiMermaid.
          mermaid.js itself (~3.5 MB) is fetched lazily by this module, and only
          once a page actually contains a diagram. -->
