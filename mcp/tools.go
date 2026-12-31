@@ -351,9 +351,9 @@ type listAnnotationsIn struct {
 
 type createAnnotationIn struct {
 	PageID       string `json:"page_id" jsonschema:"Wiki page ID"`
-	StartOffset  int    `json:"start_offset" jsonschema:"Start character offset in rendered wiki text"`
-	EndOffset    int    `json:"end_offset" jsonschema:"End character offset in rendered wiki text; must be greater than start_offset"`
-	SelectedText string `json:"selected_text" jsonschema:"Exact highlighted text"`
+	StartOffset  int    `json:"start_offset,omitempty" jsonschema:"Not needed: the server finds selected_text. Start character offset in rendered wiki text"`
+	EndOffset    int    `json:"end_offset,omitempty" jsonschema:"Not needed, see start_offset. Must be greater than start_offset"`
+	SelectedText string `json:"selected_text" jsonschema:"Exact text to highlight, from one paragraph, list item or table cell. It must be on the page only once"`
 	Color        string `json:"color,omitempty" jsonschema:"yellow (default), blue, green or red"`
 	Comment      string `json:"comment,omitempty" jsonschema:"Optional initial comment (max 5000 chars)"`
 	Verbose      bool   `json:"verbose,omitempty"`
@@ -809,9 +809,10 @@ func registerTools(srv *gomcp.Server) {
 			return shaped(in.Verbose, any(list), func(v any) any { return minimizeAnnotations(v) }), nil
 		})
 
-	gomcp.Register(srv, write("create_wiki_annotation", "Create an inline wiki highlight, optionally with an initial comment. Offsets are zero-based character offsets in the rendered wiki text."),
+	gomcp.Register(srv, write("create_wiki_annotation", "Create an inline wiki highlight, optionally with an initial comment. Give only selected_text: the server finds its position on the page."),
 		func(ctx context.Context, in createAnnotationIn) (any, error) {
-			if in.StartOffset < 0 || in.EndOffset <= in.StartOffset {
+			hasOffsets := in.StartOffset != 0 || in.EndOffset != 0
+			if hasOffsets && (in.StartOffset < 0 || in.EndOffset <= in.StartOffset) {
 				return nil, errors.New("end_offset must be greater than start_offset, and offsets must be zero or more")
 			}
 			if in.SelectedText == "" {
@@ -828,7 +829,10 @@ func registerTools(srv *gomcp.Server) {
 				color = "yellow"
 			}
 			_, c := sess(ctx)
-			body := map[string]any{"start_offset": in.StartOffset, "end_offset": in.EndOffset, "selected_text": in.SelectedText, "color": color}
+			body := map[string]any{"selected_text": in.SelectedText, "color": color}
+			if hasOffsets {
+				body["start_offset"], body["end_offset"] = in.StartOffset, in.EndOffset
+			}
 			if in.Comment != "" {
 				body["comment"] = in.Comment
 			}

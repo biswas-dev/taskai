@@ -39,6 +39,24 @@
   }
 
   // --------------------------------------------------------------------------
+  // locate — where the annotated text is now. Offsets go stale when the page is
+  // edited or a drawing adds its controls, so use the nearest match of the text.
+  // --------------------------------------------------------------------------
+  function locate(text, ann) {
+    var quote = ann.selected_text;
+    if (!quote || text.slice(ann.start_offset, ann.end_offset).trim() === quote) {
+      return { start: ann.start_offset, end: ann.end_offset };
+    }
+    var best = -1;
+    for (var i = text.indexOf(quote); i !== -1; i = text.indexOf(quote, i + 1)) {
+      if (best === -1 || Math.abs(i - ann.start_offset) < Math.abs(best - ann.start_offset)) best = i;
+    }
+    return best === -1
+      ? { start: ann.start_offset, end: ann.end_offset }
+      : { start: best, end: best + quote.length };
+  }
+
+  // --------------------------------------------------------------------------
   // applyHighlights — injects <mark data-ann-id> for each annotation
   // --------------------------------------------------------------------------
   function applyHighlights(container, annotations, selectedId) {
@@ -52,6 +70,8 @@
 
     if (!annotations || !annotations.length) return;
 
+    var text = container.textContent || '';
+
     // Apply in reverse start_offset order so earlier offsets stay valid
     var sorted = annotations.slice().sort(function (a, b) {
       return b.start_offset - a.start_offset;
@@ -60,19 +80,20 @@
     sorted.forEach(function (ann) {
       if (ann.resolved) return;
       try {
+        var pos = locate(text, ann);
         var charCount = 0;
         var startNode = null, startOff = 0, endNode = null, endOff = 0;
         var walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
         while (walker.nextNode()) {
           var node = walker.currentNode;
           var len = (node.textContent || '').length;
-          if (!startNode && charCount + len > ann.start_offset) {
+          if (!startNode && charCount + len > pos.start) {
             startNode = node;
-            startOff = ann.start_offset - charCount;
+            startOff = pos.start - charCount;
           }
-          if (!endNode && charCount + len >= ann.end_offset) {
+          if (!endNode && charCount + len >= pos.end) {
             endNode = node;
-            endOff = ann.end_offset - charCount;
+            endOff = pos.end - charCount;
             break;
           }
           charCount += len;
